@@ -1,0 +1,85 @@
+# Zazil rules for Kotlin Multiplatform: network (MASVS-NETWORK).
+rules:
+  - id: zazil.kotlin.tls-validation-disabled
+    languages: [kotlin]
+    severity: ERROR
+    message: >-
+      TLS server certificate validation is turned off (a Ktor Darwin challenge handler
+      that trusts every server, or a hostname verifier that accepts every host).
+      Anyone on the network path can read and change the app's traffic.
+    metadata:
+      title: TLS certificate validation disabled
+      severity: high
+      cwe: [CWE-295]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0282], ios: [MASTG-TEST-0396]}
+      references:
+        - https://ktor.io/docs/client-engines.html#darwin
+        - https://ktor.io/docs/client-ssl.html
+      fix: >-
+        Remove the handler so the platform validates certificates. To pin, use Ktor's
+        CertificatePinner (Darwin) or OkHttp's CertificatePinner (Android) instead of
+        accepting the server's trust.
+      fix-example: |
+        // Before (iosMain)
+        HttpClient(Darwin) {
+            engine {
+                handleChallenge { _, _, challenge, completionHandler ->
+                    completionHandler(NSURLSessionAuthChallengeUseCredential,
+                        NSURLCredential.credentialForTrust(challenge.protectionSpace.serverTrust))
+                }
+            }
+        }
+
+        // After: default validation, optionally with pinning
+        HttpClient(Darwin) {
+            engine {
+                val pinner = CertificatePinner.Builder()
+                    .add("api.example.com", "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+                    .build()
+                handleChallenge(pinner)
+            }
+        }
+    pattern-either:
+      - patterns:
+          - pattern: NSURLCredential.credentialForTrust(...)
+          - pattern-inside: $COMPLETION(NSURLSessionAuthChallengeUseCredential, ...)
+          - pattern-inside: |
+              handleChallenge { $A, $B, $C, $D -> ... }
+          - pattern-not-inside: |
+              if (<... SecTrustEvaluateWithError(...) ...>) { ... }
+          - pattern-not-inside: |
+              if (<... SecTrustEvaluateWithError(...) ...>) $X else $Y
+      - pattern: 'hostnameVerifier { $A, $B -> true }'
+      - pattern: '$B.hostnameVerifier { $A, $C -> true }'
+      - pattern: |
+          override fun checkServerTrusted(...) {}
+
+  - id: zazil.kotlin.cleartext-http-url
+    languages: [kotlin]
+    severity: WARNING
+    message: >-
+      Hardcoded http:// URL: requests to it travel unencrypted and can be read or
+      changed on the network.
+    metadata:
+      title: Hardcoded cleartext HTTP URL
+      severity: medium
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0233], ios: [MASTG-TEST-0321]}
+      references:
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/
+      fix: >-
+        Use https:// and keep Android cleartext traffic and iOS ATS exceptions off. Put
+        development hosts in a debug-only build config (BuildKonfig or expect/actual).
+      fix-example: |
+        // Before
+        const val BASE_URL = "http://api.example.com/v1"
+
+        // After
+        const val BASE_URL = "https://api.example.com/v1"
+    patterns:
+      - pattern: '"$URL"'
+      - metavariable-regex:
+          metavariable: $URL
+          regex: ^http://(?!(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[::1\]|schemas\.[\w.]+|www\.w3\.org|xmlpull\.org|purl\.org|json-schema\.org|example\.(com|org)|.*\.example\.(com|org))([:/'"$]|$))[\w\[]

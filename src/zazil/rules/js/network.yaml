@@ -1,0 +1,80 @@
+# Zazil rules for JavaScript / TypeScript (React Native, Ionic, Capacitor, Cordova):
+# network (MASVS-NETWORK).
+rules:
+  - id: zazil.js.tls-validation-disabled
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      TLS certificate validation is turned off, so anyone on the network can intercept
+      and modify this app's HTTPS traffic.
+    metadata:
+      title: TLS certificate validation disabled
+      severity: high
+      cwe: [CWE-295]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0282], ios: [MASTG-TEST-0396]}
+      references:
+        - https://github.com/silkimen/cordova-plugin-advanced-http#setservertrustmode
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0282/
+      fix: >-
+        Keep the default certificate validation. For a development server with its own
+        certificate, trust that CA in debug builds only (Android network security
+        config debug-overrides, a development profile on iOS), never by switching
+        validation off in code. To go further, pin the server's public key.
+      fix-example: |
+        // Before
+        await HTTP.setServerTrustMode('nocheck');
+
+        // After: default validation, or pin the certificates bundled in www/certificates
+        await HTTP.setServerTrustMode('pinned');
+    pattern-either:
+      - pattern: '{..., rejectUnauthorized: false, ...}'
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+      - pattern: $HTTP.setServerTrustMode("nocheck", ...)
+      - pattern: '{..., disableAllSecurity: true, ...}'
+      - pattern: '{..., trustAllCerts: true, ...}'
+      - pattern: $HTTP.acceptAllCerts(true, ...)
+
+  - id: zazil.js.cleartext-http-url
+    languages: [javascript, typescript]
+    severity: WARNING
+    paths:
+      # Capacitor's server.url has its own rule (hybrid/capacitor.yaml).
+      exclude: ["capacitor.config.*"]
+    message: >-
+      Hardcoded http:// URL: data sent to it travels in cleartext and can be read or
+      changed by anyone on the network.
+    metadata:
+      title: Hardcoded cleartext HTTP URL
+      severity: medium
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0233], ios: [MASTG-TEST-0321]}
+      references:
+        - https://reactnative.dev/docs/security#ssl-pinning
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/
+      fix: >-
+        Use https:// for every remote endpoint. Keep http:// only for local development
+        hosts (localhost, 10.0.2.2), and read the base URL from configuration
+        (react-native-config, app.config.js extra, environment files) instead of
+        hardcoding it.
+      fix-example: |
+        // Before
+        const api = axios.create({ baseURL: 'http://api.example.com/v1' });
+
+        // After
+        const api = axios.create({ baseURL: 'https://api.example.com/v1' });
+    patterns:
+      - pattern-either:
+          - pattern: '"$URL"'
+          - pattern: '`$URL`'
+      - metavariable-regex:
+          metavariable: $URL
+          # Starts with http://, except local development hosts, private networks and
+          # XML/SVG namespaces and schemas.
+          regex: ^http://(?!(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[::1\]|schemas\.|www\.w3\.org|ns\.adobe\.com|xmlpull\.org|purl\.org|json-schema\.org|apache\.org/xml|example\.(com|org)|.*\.example\.(com|org))([:/'"$]|$))[\w\[$]
+      - pattern-not-inside: import $X from "...";
+      # A base for parsing a relative path, not a request.
+      - pattern-not-inside: new URL(...)
+      - pattern-not-inside: '{..., xmlns: $V, ...}'
+      - pattern-not-inside: <$EL xmlns=$V ... />

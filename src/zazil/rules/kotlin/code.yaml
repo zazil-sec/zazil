@@ -1,0 +1,37 @@
+# Zazil rules for Kotlin Multiplatform: code quality (MASVS-CODE).
+rules:
+  - id: zazil.kotlin.sql-injection
+    languages: [kotlin]
+    severity: ERROR
+    message: >-
+      SQL statement built with a string template or concatenation (SQLDelight driver,
+      Room raw query). A value that contains a quote changes the query: SQL injection.
+    metadata:
+      title: SQL query built from interpolated values (SQL injection)
+      severity: high
+      cwe: [CWE-89]
+      masvs: [MASVS-CODE-4]
+      mastg: {}
+      references:
+        - https://sqldelight.github.io/sqldelight/latest/
+        - https://developer.android.com/reference/androidx/sqlite/db/SimpleSQLiteQuery
+      fix: >-
+        Write the query in a .sq file (SQLDelight generates bound parameters), or pass
+        values as bind arguments: driver.execute(null, "... WHERE name = ?", 1) {
+        bindString(0, name) }; SimpleSQLiteQuery("... = ?", arrayOf(name)).
+      fix-example: |
+        // Before
+        driver.execute(null, "DELETE FROM note WHERE title = '$title'", 0)
+
+        // After
+        driver.execute(null, "DELETE FROM note WHERE title = ?", 1) { bindString(0, title) }
+    patterns:
+      - pattern-either:
+          - pattern: $D.execute($ID, $Q, ...)
+          - pattern: $D.executeQuery($ID, $Q, ...)
+          - pattern: SimpleSQLiteQuery($Q, ...)
+          - pattern: $D.execSQL($Q, ...)
+          - pattern: $D.rawQuery($Q, ...)
+      - metavariable-regex:
+          metavariable: $Q
+          regex: (?s)^(".*\$\{?[\w.]+.*"|".*"\s*\+.*|.*\+\s*".*")$

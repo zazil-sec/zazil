@@ -1,0 +1,82 @@
+# Zazil rules for Dart / Flutter: network (MASVS-NETWORK).
+# Written for Zazil Mobile Sec (Apache-2.0). Run with Opengrep.
+rules:
+  - id: zazil.dart.tls-trust-all-certificates
+    languages: [dart]
+    severity: ERROR
+    message: >-
+      The certificate callback accepts every certificate, so anyone on the network
+      can intercept and modify this app's HTTPS traffic.
+    metadata:
+      title: TLS certificate validation disabled (badCertificateCallback returns true)
+      severity: high
+      cwe: [CWE-295]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0282], ios: [MASTG-TEST-0396]}
+      references:
+        - https://api.flutter.dev/flutter/dart-io/HttpClient/badCertificateCallback.html
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0282/
+      fix: >-
+        Remove the callback (the default rejects invalid certificates). For a self-signed
+        development server, trust its certificate only in debug builds with a
+        SecurityContext, never with a callback that returns true.
+      fix-example: |
+        // Before
+        final client = HttpClient()..badCertificateCallback = (cert, host, port) => true;
+
+        // After: rely on the default validation
+        final client = HttpClient();
+
+        // Dev server with its own CA, debug builds only
+        final context = SecurityContext(withTrustedRoots: true);
+        if (kDebugMode) {
+          context.setTrustedCertificatesBytes((await rootBundle.load('certs/dev-ca.pem')).buffer.asUint8List());
+        }
+        final devClient = HttpClient(context: context);
+    pattern-either:
+      - pattern: $C.badCertificateCallback = (...) => true
+      - pattern: |
+          $C.badCertificateCallback = (...) { return true; }
+      - pattern: |
+          $C.badCertificateCallback = (...) { ... return true; }
+      - pattern: 'IOHttpClientAdapter(..., validateCertificate: (...) => true, ...)'
+      - pattern: |
+          IOHttpClientAdapter(..., validateCertificate: (...) { return true; }, ...)
+      - pattern: $A.validateCertificate = (...) => true
+      # A named callback with the badCertificateCallback signature that returns true.
+      - pattern: |
+          $RET $F(X509Certificate $CERT, String $HOST, int $PORT) => true;
+      - pattern: |
+          $RET $F(X509Certificate $CERT, String $HOST, int $PORT) { return true; }
+
+  - id: zazil.dart.cleartext-http-url
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      Hardcoded http:// URL: data sent to it travels in cleartext and can be read or
+      changed by anyone on the network.
+    metadata:
+      title: Hardcoded cleartext HTTP URL
+      severity: medium
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0233], ios: [MASTG-TEST-0321]}
+      references:
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/
+      fix: >-
+        Use https:// for every remote endpoint. Keep http:// only for local development
+        hosts (localhost, 10.0.2.2), and read the base URL from configuration instead of
+        hardcoding it.
+      fix-example: |
+        // Before
+        final dio = Dio(BaseOptions(baseUrl: 'http://api.example.com/v1'));
+
+        // After
+        final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com/v1'));
+    patterns:
+      - pattern: $URL
+      - metavariable-regex:
+          metavariable: $URL
+          # A string literal starting with http://, except local development hosts
+          # and XML namespaces.
+          regex: ^r?['"]{1,3}http://(?!(localhost|127\.0\.0\.1|10\.0\.2\.2|10\.0\.3\.2|0\.0\.0\.0|\[::1\]|schemas\.android\.com|www\.w3\.org|ns\.adobe\.com|xmlpull\.org|apache\.org/xml)([:/'"$]|$))[\w\[$]

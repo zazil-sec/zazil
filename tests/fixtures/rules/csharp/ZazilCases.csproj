@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test cases for zazil.csharp.csproj-signing-password -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <!-- ruleid: zazil.csharp.csproj-signing-password -->
+    <AndroidSigningStorePass>MyS3cret!</AndroidSigningStorePass>
+    <!-- ok: zazil.csharp.csproj-signing-password -->
+    <AndroidSigningKeyPass>env:ANDROID_SIGNING_PASSWORD</AndroidSigningKeyPass>
+  </PropertyGroup>
+</Project>

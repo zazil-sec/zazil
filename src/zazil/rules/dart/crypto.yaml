@@ -1,0 +1,201 @@
+# Zazil rules for Dart / Flutter: cryptography (MASVS-CRYPTO).
+# Covers the `encrypt`, `crypto`, `pointycastle` and `dart:math` APIs.
+rules:
+  - id: zazil.dart.hardcoded-crypto-key
+    languages: [dart]
+    severity: ERROR
+    message: >-
+      Encryption key written in the source code. Anyone who unpacks the app (Flutter's
+      libapp.so keeps string literals) gets the key and can decrypt the data.
+    metadata:
+      title: Hardcoded encryption key
+      severity: high
+      cwe: [CWE-321, CWE-798]
+      masvs: [MASVS-CRYPTO-2]
+      mastg: {android: [MASTG-TEST-0212], ios: [MASTG-TEST-0213]}
+      references:
+        - https://pub.dev/packages/encrypt
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0212/
+      fix: >-
+        Generate a random key on first launch (Key.fromSecureRandom) and keep it in
+        flutter_secure_storage (Keychain / Keystore). If the key must be shared with a
+        server, fetch it after authentication instead of shipping it in the app.
+      fix-example: |
+        // Before
+        final key = Key.fromUtf8('my32lengthsupersecretnooneknows1');
+
+        // After
+        const storage = FlutterSecureStorage();
+        var stored = await storage.read(key: 'aes_key');
+        if (stored == null) {
+          stored = Key.fromSecureRandom(32).base64;
+          await storage.write(key: 'aes_key', value: stored);
+        }
+        final key = Key.fromBase64(stored);
+    pattern-either:
+      - pattern: Key.fromUtf8("...")
+      - pattern: Key.fromBase64("...")
+      - pattern: Key.fromBase16("...")
+      - pattern: encrypt.Key.fromUtf8("...")
+      - pattern: encrypt.Key.fromBase64("...")
+      - pattern: KeyParameter(utf8.encode("..."))
+      - pattern: KeyParameter(Uint8List.fromList(utf8.encode("...")))
+      - pattern: SecretKey(utf8.encode("..."))
+
+  - id: zazil.dart.static-iv
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      Fixed or all-zero initialization vector: encrypting the same data twice gives the
+      same ciphertext, which leaks information (and breaks AES-GCM/CTR completely).
+    metadata:
+      title: Static or zero initialization vector (IV)
+      severity: medium
+      cwe: [CWE-329, CWE-1204]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0221], ios: [MASTG-TEST-0210]}
+      references:
+        - https://pub.dev/documentation/encrypt/latest/encrypt/IV-class.html
+      fix: >-
+        Generate a new random IV for every encryption with IV.fromSecureRandom(16) (12
+        for GCM) and store it next to the ciphertext; it does not need to be secret.
+        Note that IV.fromLength(n) returns n zero bytes.
+      fix-example: |
+        // Before
+        final iv = IV.fromLength(16);
+        final encrypted = encrypter.encrypt(plain, iv: iv);
+
+        // After
+        final iv = IV.fromSecureRandom(16);
+        final encrypted = encrypter.encrypt(plain, iv: iv);
+        final payload = '${iv.base64}:${encrypted.base64}';
+    pattern-either:
+      - pattern: IV.fromLength($N)
+      - pattern: IV.allZerosOfLength($N)
+      - pattern: IV.fromUtf8("...")
+      - pattern: IV.fromBase64("...")
+      - pattern: IV.fromBase16("...")
+      - pattern: encrypt.IV.fromLength($N)
+      - pattern: encrypt.IV.fromUtf8("...")
+
+  - id: zazil.dart.weak-hash
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      MD5 and SHA-1 are broken: collisions are practical and, for passwords, they are far
+      too fast to resist brute force.
+    metadata:
+      title: Weak hash algorithm (MD5 or SHA-1)
+      severity: medium
+      cwe: [CWE-327, CWE-328]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {ios: [MASTG-TEST-0211]}
+      references:
+        - https://pub.dev/packages/crypto
+      fix: >-
+        Use SHA-256 or SHA-512 for integrity checks. For passwords, never hash on the
+        device: send them over TLS and let the server use Argon2id, scrypt or bcrypt (or
+        derive keys with PBKDF2 / Argon2 from the cryptography package).
+      fix-example: |
+        // Before
+        final digest = md5.convert(utf8.encode(data));
+
+        // After
+        final digest = sha256.convert(utf8.encode(data));
+    pattern-either:
+      - pattern: md5.convert(...)
+      - pattern: sha1.convert(...)
+      - pattern: Hmac(md5, ...)
+      - pattern: Hmac(sha1, ...)
+      - pattern: MD5Digest()
+      - pattern: SHA1Digest()
+      - pattern: Digest("MD5")
+      - pattern: Digest("SHA-1")
+      - pattern: Md5()
+      - pattern: Sha1()
+
+  - id: zazil.dart.broken-cipher
+    languages: [dart]
+    severity: ERROR
+    message: >-
+      Broken cipher or mode: ECB leaks patterns of the plaintext, and DES, 3DES, RC4 and
+      Blowfish are no longer considered secure.
+    metadata:
+      title: Broken cipher or ECB mode
+      severity: high
+      cwe: [CWE-327]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0221], ios: [MASTG-TEST-0210]}
+      references:
+        - https://pub.dev/packages/encrypt
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0221/
+      fix: >-
+        Use AES-GCM (authenticated encryption) with a random IV per message.
+      fix-example: |
+        // Before
+        final encrypter = Encrypter(AES(key, mode: AESMode.ecb));
+
+        // After
+        final encrypter = Encrypter(AES(key, mode: AESMode.gcm));
+        final iv = IV.fromSecureRandom(12);
+    pattern-either:
+      - pattern: AESMode.ecb
+      - pattern: ECBBlockCipher(...)
+      - pattern: BlockCipher("AES/ECB")
+      - pattern: PaddedBlockCipher("AES/ECB/PKCS7")
+      - pattern: DESedeEngine()
+      - pattern: DESEngine()
+      - pattern: RC4Engine()
+      - pattern: BlowfishEngine()
+      - pattern: Salsa20(...)
+
+  - id: zazil.dart.insecure-random
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      dart:math Random() is not cryptographically secure: values used as tokens, keys,
+      salts, nonces or OTPs can be predicted.
+    metadata:
+      title: Non-cryptographic random generator used for a security value
+      severity: medium
+      cwe: [CWE-338]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0204], ios: [MASTG-TEST-0311]}
+      references:
+        - https://api.dart.dev/stable/dart-math/Random/Random.secure.html
+      fix: >-
+        Use Random.secure() (or Key/IV.fromSecureRandom from the encrypt package) for
+        anything an attacker must not guess.
+      fix-example: |
+        // Before
+        final rnd = Random();
+
+        // After
+        final rnd = Random.secure();
+    patterns:
+      - pattern-either:
+          - pattern: Random()
+          - pattern: Random($SEED)
+      - pattern-either:
+          - patterns:
+              - pattern-inside: |
+                  $RET $FUNC(...) { ... }
+              - metavariable-regex:
+                  metavariable: $FUNC
+                  regex: (?i).*(token|secret|password|passwd|salt|nonce|otp|\bkey|Key|_key|iv\b|uuid|session|pin\b|Pin|code(?!c))
+          - patterns:
+              - pattern-inside: $RET $FUNC(...) => $BODY;
+              - metavariable-regex:
+                  metavariable: $FUNC
+                  regex: (?i).*(token|secret|password|passwd|salt|nonce|otp|key|uuid|session)
+          - patterns:
+              - pattern-inside: |
+                  class $CLS { ... }
+              - metavariable-regex:
+                  metavariable: $CLS
+                  regex: (?i).*(token|secret|password|salt|nonce|otp|keygen|crypto|session)
+          - patterns:
+              - pattern-inside: $VAR = <... Random() ...>;
+              - metavariable-regex:
+                  metavariable: $VAR
+                  regex: (?i).*(token|secret|password|salt|nonce|otp|key|uuid|session)

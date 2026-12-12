@@ -1,0 +1,62 @@
+# Zazil rules for the Android Gradle build of a Flutter (or native) project.
+# mobsfscan already reads AndroidManifest.xml and network_security_config.xml;
+# these rules cover what only the Gradle files say.
+rules:
+  - id: zazil.android.release-debuggable
+    languages: [regex]
+    severity: ERROR
+    paths:
+      include: ["*.gradle", "*.gradle.kts"]
+    message: >-
+      The release build type is debuggable: anyone
+      can attach a debugger to the installed app and read its memory.
+    metadata:
+      title: Release build marked debuggable in Gradle
+      severity: high
+      platform: android
+      cwe: [CWE-489]
+      masvs: [MASVS-RESILIENCE-4]
+      mastg: {android: [MASTG-TEST-0226]}
+      references:
+        - https://developer.android.com/build/build-variants#build-types
+      fix: >-
+        Remove debuggable from the release build type (it defaults to false); keep it
+        only in debug.
+      fix-example: |
+        buildTypes {
+            release {
+                // isDebuggable = true   <- remove
+                isMinifyEnabled = true
+            }
+        }
+    pattern-regex: '(?s)\b(release|getByName\(\s*"release"\s*\)|named\(\s*"release"\s*\))\s*\{[^}]*?\b(isDebuggable\s*=\s*true|debuggable\s*(=\s*)?true)\b'
+
+  - id: zazil.android.release-minify-disabled
+    languages: [regex]
+    severity: INFO
+    paths:
+      include: ["*.gradle", "*.gradle.kts"]
+    message: >-
+      Code shrinking and obfuscation (R8) are turned off for the release build, which makes
+      the app's Java/Kotlin code (plugins included) easy to read and patch.
+    metadata:
+      title: R8 shrinking / obfuscation disabled
+      severity: low
+      platform: android
+      cwe: [CWE-693]
+      masvs: [MASVS-RESILIENCE-3]
+      mastg: {android: [MASTG-TEST-0368]}
+      references:
+        - https://docs.flutter.dev/deployment/obfuscate
+        - https://developer.android.com/build/shrink-code
+      fix: >-
+        Enable minify and resource shrinking in release, and build Flutter with
+        --obfuscate --split-debug-info to obfuscate the Dart code too.
+      fix-example: |
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // flutter build apk --release --obfuscate --split-debug-info=build/symbols
+    pattern-regex: '(?s)\b(release|getByName\(\s*"release"\s*\)|named\(\s*"release"\s*\))\s*\{[^}]*?\b(isMinifyEnabled\s*=\s*false|minifyEnabled\s*(=\s*)?false)\b'

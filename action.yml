@@ -1,0 +1,144 @@
+name: Zazil Mobile Sec
+description: >-
+  Scan a mobile app's source (Android, iOS, Flutter, React Native, Ionic, Capacitor,
+  Cordova, .NET MAUI, Kotlin Multiplatform) with mobsfscan, Opengrep (Zazil's rules),
+  Gitleaks and OSV-Scanner. Findings are mapped to OWASP MASVS / MASTG and uploaded to
+  GitHub code scanning as SARIF.
+author: Zazil Mobile Sec
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  path:
+    description: Source folder to scan, relative to the workspace.
+    default: "."
+  engines:
+    description: Engines to run, comma-separated (mobsfscan, opengrep, gitleaks, osv-scanner). Empty runs all.
+    default: ""
+  fail-on:
+    description: Fail the job when there is a finding of this severity or worse (high, medium, low, info). Empty never fails.
+    default: ""
+  offline-deps:
+    description: OSV-Scanner downloads the vulnerability databases instead of sending the package list to osv.dev.
+    default: "false"
+  tools:
+    description: How to run the engines, "local" (installs release binaries, faster) or "docker" (official images).
+    default: "local"
+  upload-sarif:
+    description: Upload the SARIF to GitHub code scanning (needs security-events write; private repositories need GitHub Advanced Security / Code Security).
+    default: "true"
+  category:
+    description: Code scanning category, to tell apart several Zazil scans of one repository.
+    default: "zazil"
+  output:
+    description: Folder for the report.
+    default: "zazil-out"
+  python-version:
+    description: Python version for Zazil.
+    default: "3.12"
+
+outputs:
+  report-dir:
+    description: Folder with zazil-findings.json, zazil-report.sarif and the raw engine reports.
+    value: ${{ steps.scan.outputs.report-dir }}
+  sarif:
+    description: Path of the SARIF file.
+    value: ${{ steps.scan.outputs.sarif }}
+  findings:
+    description: Number of findings.
+    value: ${{ steps.scan.outputs.findings }}
+  exit-code:
+    description: zazil scan's exit code (0 ok, 3 findings at or above fail-on, other values are errors).
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Zazil
+      shell: bash
+      run: python -m pip install --quiet --disable-pip-version-check "${GITHUB_ACTION_PATH}"
+
+    - name: Install the engines
+      if: inputs.tools == 'local'
+      shell: bash
+      env:
+        ZAZIL_ENGINES: ${{ inputs.engines != '' && inputs.engines || 'opengrep,gitleaks,osv-scanner,mobsfscan' }}
+      run: |
+        script="$(python -c 'import pathlib, zazil; print(pathlib.Path(zazil.__file__).parent / "ci" / "install-engines.sh")')"
+        bash "$script" "${RUNNER_TEMP}/zazil-engines" | tail -n1 >> "${GITHUB_PATH}"
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        ZAZIL_TOOLS: ${{ inputs.tools }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_ENGINES: ${{ inputs.engines }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_OFFLINE: ${{ inputs.offline-deps }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+      run: |
+        args=(scan "${INPUT_PATH}" -o "${INPUT_OUTPUT}")
+        [[ -n "${INPUT_ENGINES}" ]] && args+=(--engines "${INPUT_ENGINES}")
+        [[ -n "${INPUT_FAIL_ON}" ]] && args+=(--fail-on "${INPUT_FAIL_ON}")
+        [[ "${INPUT_OFFLINE}" == "true" ]] && args+=(--offline-deps)
+        set +e
+        zazil "${args[@]}"
+        code=$?
+        set -e
+        echo "exit-code=${code}" >> "${GITHUB_OUTPUT}"
+        sarif="$(find "${INPUT_OUTPUT}" -name zazil-report.sarif -newer "${GITHUB_ACTION_PATH}/action.yml" -print -quit)"
+        if [[ -z "${sarif}" ]]; then
+          echo "::error::Zazil wrote no report (exit code ${code})"
+          exit "${code:-1}"
+        fi
+        dir="$(dirname "${sarif}")"
+        findings="$(python -c 'import json, sys; print(json.load(open(sys.argv[1]))["summary"]["total"])' "${dir}/zazil-findings.json")"
+        echo "report-dir=${dir}" >> "${GITHUB_OUTPUT}"
+        echo "sarif=${sarif}" >> "${GITHUB_OUTPUT}"
+        echo "findings=${findings}" >> "${GITHUB_OUTPUT}"
+        python - "${dir}/zazil-findings.json" >> "${GITHUB_STEP_SUMMARY}" <<'PY'
+        import json, sys
+        doc = json.load(open(sys.argv[1]))
+        s = doc["summary"]
+        sev = s["by_severity"]
+        print("## Zazil Mobile Sec")
+        print()
+        print(f"**{s['total']} finding(s)**: {sev['high']} high, {sev['medium']} medium, {sev['low']} low, {sev['info']} info")
+        print()
+        print("| Engine | Status | Findings |")
+        print("| --- | --- | --- |")
+        for e in doc["engines"]:
+            print(f"| {e.get('display_name', e['name'])} | {e.get('status')} | {e.get('findings', '')} |")
+        if s["by_masvs_group"]:
+            print()
+            print("MASVS: " + ", ".join(f"{g} {n}" for g, n in s["by_masvs_group"].items()))
+        PY
+        if [[ "${code}" != "0" && "${code}" != "3" ]]; then exit "${code}"; fi
+
+    - name: Upload SARIF to code scanning
+      if: inputs.upload-sarif == 'true' && steps.scan.outputs.sarif != ''
+      uses: github/codeql-action/upload-sarif@v4
+      continue-on-error: true
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif }}
+        category: ${{ inputs.category }}
+
+    - name: Keep the report
+      if: steps.scan.outputs.report-dir != ''
+      uses: actions/upload-artifact@v5
+      with:
+        name: ${{ inputs.category }}-report
+        path: ${{ steps.scan.outputs.report-dir }}
+
+    - name: Fail on findings
+      if: steps.scan.outputs.exit-code == '3'
+      shell: bash
+      run: |
+        echo "::error::Zazil found issues of severity ${{ inputs.fail-on }} or worse"
+        exit 3

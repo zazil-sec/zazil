@@ -1,0 +1,184 @@
+# Zazil rules for C# (.NET MAUI, Xamarin): cryptography (MASVS-CRYPTO).
+rules:
+  - id: zazil.csharp.hardcoded-crypto-key
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      Encryption key built from a string or byte literal in the code. Anyone with the
+      app package can decompile the .NET assemblies and recover it.
+    metadata:
+      title: Hardcoded encryption key
+      severity: high
+      cwe: [CWE-321, CWE-798]
+      masvs: [MASVS-CRYPTO-2]
+      mastg: {android: [MASTG-TEST-0212], ios: [MASTG-TEST-0213]}
+      references:
+        - https://learn.microsoft.com/dotnet/maui/platform-integration/storage/secure-storage
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0212/
+      fix: >-
+        Generate a random key on first use (RandomNumberGenerator.GetBytes) and keep it
+        in SecureStorage (Keychain / Keystore), or derive it from the user's secret with
+        Rfc2898DeriveBytes.Pbkdf2 and a random salt.
+      fix-example: |
+        // Before
+        aes.Key = Encoding.UTF8.GetBytes("0123456789abcdef0123456789abcdef");
+
+        // After
+        var stored = await SecureStorage.Default.GetAsync("data_key");
+        byte[] key = stored is null ? RandomNumberGenerator.GetBytes(32) : Convert.FromBase64String(stored);
+        if (stored is null) await SecureStorage.Default.SetAsync("data_key", Convert.ToBase64String(key));
+        aes.Key = key;
+    pattern-either:
+      - pattern: $C.Key = Encoding.$E.GetBytes("...")
+      - pattern: $C.Key = new byte[] { ... }
+      - pattern: $C.Key = Convert.FromBase64String("...")
+      - pattern: $C.CreateEncryptor(Encoding.$E.GetBytes("..."), ...)
+      - pattern: $C.CreateDecryptor(Encoding.$E.GetBytes("..."), ...)
+      - pattern: new HMACSHA256(Encoding.$E.GetBytes("..."))
+      - pattern: new AesGcm(Encoding.$E.GetBytes("..."), ...)
+
+  - id: zazil.csharp.static-iv
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      The initialization vector is a constant (a literal or all zeros). Reusing an IV
+      with the same key makes CBC leak equal prefixes and breaks GCM completely.
+    metadata:
+      title: Static or zero initialization vector (IV)
+      severity: medium
+      cwe: [CWE-329, CWE-1204]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0221], ios: [MASTG-TEST-0210]}
+      references:
+        - https://learn.microsoft.com/dotnet/api/system.security.cryptography.symmetricalgorithm.generateiv
+      fix: >-
+        Generate a new random IV / nonce for every encryption (aes.GenerateIV() or
+        RandomNumberGenerator.GetBytes) and store it next to the ciphertext. Prefer
+        AesGcm, which also authenticates the data.
+      fix-example: |
+        // Before
+        aes.IV = new byte[16];
+
+        // After
+        aes.GenerateIV();
+        var output = aes.IV.Concat(aes.EncryptCbc(plain, aes.IV)).ToArray();
+    pattern-either:
+      - pattern: $C.IV = new byte[$N]
+      - pattern: $C.IV = new byte[] { ... }
+      - pattern: $C.IV = Encoding.$E.GetBytes("...")
+      - pattern: $C.CreateEncryptor($K, new byte[$N])
+      - pattern: $C.CreateEncryptor($K, Encoding.$E.GetBytes("..."))
+
+  - id: zazil.csharp.weak-hash
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      MD5 and SHA-1 are broken: collisions can be computed, so they must not protect
+      passwords, signatures or integrity checks.
+    metadata:
+      title: Weak hash algorithm (MD5 or SHA-1)
+      severity: medium
+      cwe: [CWE-327, CWE-328]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {ios: [MASTG-TEST-0211]}
+      references:
+        - https://learn.microsoft.com/dotnet/standard/security/cryptographic-services
+      fix: >-
+        Use SHA-256 or better for integrity, HMACSHA256 for message authentication, and
+        a password hash (Rfc2898DeriveBytes.Pbkdf2 with a random salt and at least
+        600,000 iterations) for passwords.
+      fix-example: |
+        // Before
+        var hash = MD5.HashData(data);
+
+        // After
+        var hash = SHA256.HashData(data);
+    pattern-either:
+      - pattern: MD5.Create(...)
+      - pattern: MD5.HashData(...)
+      - pattern: new MD5CryptoServiceProvider()
+      - pattern: SHA1.Create(...)
+      - pattern: SHA1.HashData(...)
+      - pattern: new SHA1Managed()
+      - pattern: new SHA1CryptoServiceProvider()
+      - pattern: new HMACMD5(...)
+      - pattern: HashAlgorithmName.MD5
+      - pattern: HashAlgorithmName.SHA1
+
+  - id: zazil.csharp.broken-cipher
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      DES, 3DES, RC2 and the ECB mode are not safe: DES keys can be brute-forced and
+      ECB encrypts equal blocks to equal ciphertext, which leaks the data's patterns.
+    metadata:
+      title: Broken cipher or ECB mode
+      severity: medium
+      cwe: [CWE-327]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0221], ios: [MASTG-TEST-0210]}
+      references:
+        - https://learn.microsoft.com/dotnet/api/system.security.cryptography.aesgcm
+      fix: >-
+        Use AES-GCM (AesGcm) with a random 12-byte nonce per message, or AES-CBC with a
+        random IV plus an HMAC.
+      fix-example: |
+        // Before
+        aes.Mode = CipherMode.ECB;
+
+        // After
+        using var gcm = new AesGcm(key, 16);
+        var nonce = RandomNumberGenerator.GetBytes(12);
+        gcm.Encrypt(nonce, plain, cipher, tag);
+    pattern-either:
+      - pattern: $C.Mode = CipherMode.ECB
+      - pattern: $C.EncryptEcb(...)
+      - pattern: $C.DecryptEcb(...)
+      - pattern: DES.Create(...)
+      - pattern: new DESCryptoServiceProvider()
+      - pattern: TripleDES.Create(...)
+      - pattern: new TripleDESCryptoServiceProvider()
+      - pattern: RC2.Create(...)
+      - pattern: new RC2CryptoServiceProvider()
+
+  - id: zazil.csharp.insecure-random
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      System.Random is predictable and must not generate tokens, keys, salts, IVs or
+      codes.
+    metadata:
+      title: Non-cryptographic random generator used for a security value
+      severity: medium
+      cwe: [CWE-338]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0204], ios: [MASTG-TEST-0311]}
+      references:
+        - https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator
+      fix: >-
+        Use System.Security.Cryptography.RandomNumberGenerator (GetBytes, GetInt32).
+      fix-example: |
+        // Before
+        var otp = new Random().Next(100000, 999999).ToString();
+
+        // After
+        var otp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+    patterns:
+      - pattern-either:
+          - pattern: new Random(...)
+          - pattern: Random.Shared
+      - pattern-either:
+          - patterns:
+              - pattern-inside: |
+                  $RET $FUNC(...) { ... }
+              - metavariable-regex:
+                  metavariable: $FUNC
+                  regex: (?i).*(token|secret|password|passwd|salt|nonce|otp|key|\biv\b|session|pin\b|code(?!c)).*
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: $VAR = $E;
+                  - pattern-inside: var $VAR = $E;
+                  - pattern-inside: $TYPE $VAR = $E;
+              - metavariable-regex:
+                  metavariable: $VAR
+                  regex: (?i).*(token|secret|password|salt|nonce|otp|key|session|\biv\b|code).*

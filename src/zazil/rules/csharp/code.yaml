@@ -1,0 +1,86 @@
+# Zazil rules for C# (.NET MAUI, Xamarin): code quality (MASVS-CODE).
+rules:
+  - id: zazil.csharp.sql-injection
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      SQL statement built with string interpolation or concatenation (sqlite-net,
+      Microsoft.Data.Sqlite). A value that contains a quote changes the query: SQL
+      injection.
+    metadata:
+      title: SQL query built from interpolated values (SQL injection)
+      severity: high
+      cwe: [CWE-89]
+      masvs: [MASVS-CODE-4]
+      mastg: {}
+      references:
+        - https://github.com/praeclarum/sqlite-net/wiki/GettingStarted
+        - https://learn.microsoft.com/dotnet/standard/data/sqlite/parameters
+      fix: >-
+        Pass values as parameters: "?" placeholders with arguments in sqlite-net, or
+        $name parameters with command.Parameters.AddWithValue in Microsoft.Data.Sqlite.
+        Use the LINQ Table<T>() API where possible.
+      fix-example: |
+        // Before
+        var items = await db.QueryAsync<Item>($"SELECT * FROM Item WHERE Name = '{name}'");
+
+        // After
+        var items = await db.QueryAsync<Item>("SELECT * FROM Item WHERE Name = ?", name);
+        // or
+        var items = await db.Table<Item>().Where(i => i.Name == name).ToListAsync();
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern: $DB.$M($Q, ...)
+              - metavariable-regex:
+                  metavariable: $M
+                  regex: ^(Query|QueryAsync|QueryScalars|QueryScalarsAsync|Execute|ExecuteAsync|ExecuteScalar|ExecuteScalarAsync|FindWithQuery|FindWithQueryAsync|DeferredQuery|CreateCommand|ExecuteSqlRaw|ExecuteSqlRawAsync|FromSqlRaw)(<.*>)?$
+          - pattern: $CMD.CommandText = $Q
+          - pattern: new SqliteCommand($Q, ...)
+          - pattern: new SQLiteCommand($Q, ...)
+      - metavariable-pattern:
+          metavariable: $Q
+          pattern-either:
+            - pattern: $"...{$X}..."
+            - pattern: '"..." + $X'
+            - pattern: string.Format(...)
+            - pattern: String.Format(...)
+            - pattern: string.Concat(...)
+
+  - id: zazil.csharp.unsafe-deserialization
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      Type-aware deserialization: BinaryFormatter (and friends), or Json.NET with
+      TypeNameHandling other than None, create the types named in the data. Data from
+      a server, a file or a deep link can then run code in the app.
+    metadata:
+      title: Unsafe deserialization of untrusted data
+      severity: high
+      cwe: [CWE-502]
+      masvs: [MASVS-CODE-4]
+      mastg: {android: [MASTG-TEST-0337], ios: [MASTG-TEST-0386]}
+      references:
+        - https://learn.microsoft.com/dotnet/standard/serialization/binaryformatter-security-guide
+        - https://www.newtonsoft.com/json/help/html/T_Newtonsoft_Json_TypeNameHandling.htm
+      fix: >-
+        Use System.Text.Json (or Json.NET with TypeNameHandling.None) into concrete
+        types. If polymorphism is needed, use [JsonDerivedType] or a
+        SerializationBinder that allows only your own types.
+      fix-example: |
+        // Before
+        var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All };
+        var msg = JsonConvert.DeserializeObject<Message>(json, settings);
+
+        // After
+        var msg = JsonSerializer.Deserialize<Message>(json);
+    pattern-either:
+      - pattern: new BinaryFormatter()
+      - pattern: new NetDataContractSerializer(...)
+      - pattern: new SoapFormatter()
+      - pattern: new LosFormatter(...)
+      - pattern: new ObjectStateFormatter()
+      - pattern: TypeNameHandling.All
+      - pattern: TypeNameHandling.Auto
+      - pattern: TypeNameHandling.Objects
+      - pattern: TypeNameHandling.Arrays

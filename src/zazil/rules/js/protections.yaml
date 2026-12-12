@@ -1,0 +1,84 @@
+# Zazil "protection present" rules for JavaScript / TypeScript (React Native, Ionic,
+# Capacitor, Cordova).
+#
+# These are not findings. mobsfscan reports missing protections (no certificate
+# pinning, no root detection, no FLAG_SECURE...) by looking at Java/Kotlin/Swift
+# code only, so in a hybrid app, where these protections are set up from JavaScript
+# through a plugin, it reports them as missing even when they are there. When one of
+# these rules matches, Zazil drops the matching mobsfscan "missing" finding and
+# records where the protection was found (metadata.provides names the protection).
+rules:
+  - id: zazil.js.protection.certificate-pinning
+    languages: [javascript, typescript]
+    severity: INFO
+    message: Certificate pinning set up from JavaScript.
+    metadata:
+      kind: protection
+      provides: certificate-pinning
+    pattern-either:
+      - pattern: initializeSslPinning(...)
+      - pattern: '{..., sslPinning: $P, ...}'
+      - pattern: '{..., pkPinning: true, ...}'
+      - pattern: $HTTP.setServerTrustMode("pinned", ...)
+      - pattern: $X.sslCertificateChecker.check(...)
+      - pattern: SSLCertificateChecker.check(...)
+      - pattern: SslPinning.checkCertificate(...)
+
+  - id: zazil.js.protection.screenshot-prevention
+    languages: [javascript, typescript]
+    severity: INFO
+    message: Screenshot / screen recording protection set from JavaScript.
+    metadata:
+      kind: protection
+      provides: screenshot-prevention
+    pattern-either:
+      - pattern: preventScreenCaptureAsync(...)
+      - pattern: ScreenCapture.preventScreenCaptureAsync(...)
+      - pattern: usePreventScreenCapture(...)
+      - pattern: ScreenCapture.usePreventScreenCapture(...)
+      - pattern: RNScreenshotPrevent.enabled(true)
+      - pattern: RNScreenshotPrevent.enableSecureView(...)
+      - pattern: CaptureProtection.prevent(...)
+      - pattern: CaptureProtection.preventScreenshot(...)
+      - pattern: PrivacyScreen.enable(...)
+      - pattern: $W.plugins.preventscreenshot.disable(...)
+      - pattern: PreventScreenshot.disable(...)
+
+  - id: zazil.js.protection.root-detection
+    languages: [javascript, typescript]
+    severity: INFO
+    message: Root / jailbreak detection set up from JavaScript.
+    metadata:
+      kind: protection
+      provides: root-detection
+    pattern-either:
+      - pattern: JailMonkey.isJailBroken()
+      - pattern: JailMonkey.trustFall()
+      - pattern: JailMonkey.isOnExternalStorage()
+      - pattern: useFreeRasp(...)
+      - pattern: talsecStart(...)
+      - pattern: IRoot.isRooted(...)
+      - pattern: IRoot.isRootedWithBusyBox(...)
+      - pattern: $X.IRoot.isRooted(...)
+      - pattern: JailbreakRootDetection.isJailbroken(...)
+      - pattern: JailbreakRootDetection.isJailBroken(...)
+      - pattern: IsDebug.getIsDebug(...)
+      - pattern: RootDetection.isRooted(...)
+      - pattern: isDeviceRooted(...)
+
+  - id: zazil.js.protection.device-integrity
+    languages: [javascript, typescript]
+    severity: INFO
+    message: Device / app integrity attestation requested from JavaScript.
+    metadata:
+      kind: protection
+      provides: device-integrity
+    pattern-either:
+      - pattern: useFreeRasp(...)
+      - pattern: talsecStart(...)
+      - pattern: $X.requestIntegrityToken(...)
+      - pattern: requestIntegrityToken(...)
+      - pattern: initializeAppCheck(...)
+      - pattern: $X.initializeAppCheck(...)
+      - pattern: $AC.newReactNativeFirebaseAppCheckProvider(...)
+      - pattern: AppAttest.attestKey(...)

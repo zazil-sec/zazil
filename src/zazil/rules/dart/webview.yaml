@@ -1,0 +1,127 @@
+# Zazil rules for Dart / Flutter: WebViews (MASVS-PLATFORM-2).
+# Covers webview_flutter and flutter_inappwebview.
+rules:
+  - id: zazil.dart.webview-file-access
+    languages: [dart]
+    severity: ERROR
+    message: >-
+      The WebView lets file:// pages read other local files (or any origin). A single
+      injected page can then read the app's private files.
+    metadata:
+      title: WebView allows file access from file URLs
+      severity: high
+      cwe: [CWE-200, CWE-749]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {android: [MASTG-TEST-0252], ios: [MASTG-TEST-0335]}
+      references:
+        - https://inappwebview.dev/docs/webview/webview-settings
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0252/
+      fix: >-
+        Leave allowFileAccessFromFileURLs and allowUniversalAccessFromFileURLs off (the
+        default). Load bundled pages with loadFlutterAsset / an asset loader instead of
+        file:// URLs.
+      fix-example: |
+        // Before
+        InAppWebViewSettings(allowFileAccessFromFileURLs: true, allowUniversalAccessFromFileURLs: true)
+
+        // After
+        InAppWebViewSettings(allowFileAccessFromFileURLs: false, allowUniversalAccessFromFileURLs: false)
+    patterns:
+      - pattern-regex: \b(allowFileAccessFromFileURLs|allowUniversalAccessFromFileURLs)\s*(:|=)\s*true\b
+      - pattern-not-regex: //.*
+
+  - id: zazil.dart.webview-javascript-bridge
+    languages: [dart]
+    severity: INFO
+    message: >-
+      A JavaScript channel exposes Dart code to the page. Any content loaded in this
+      WebView (including injected scripts or a redirect to another site) can call it.
+    metadata:
+      title: Native bridge exposed to WebView JavaScript
+      severity: low
+      cwe: [CWE-749]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {android: [MASTG-TEST-0334], ios: [MASTG-TEST-0376]}
+      references:
+        - https://pub.dev/documentation/webview_flutter/latest/webview_flutter/WebViewController/addJavaScriptChannel.html
+      fix: >-
+        Load only trusted HTTPS content in WebViews with a bridge, restrict navigation
+        with a NavigationDelegate allowlist, and validate every message (origin and
+        payload) in the handler.
+      fix-example: |
+        controller
+          ..setNavigationDelegate(NavigationDelegate(
+            onNavigationRequest: (req) => Uri.parse(req.url).host == 'app.example.com'
+                ? NavigationDecision.navigate
+                : NavigationDecision.prevent,
+          ))
+          ..addJavaScriptChannel('Bridge', onMessageReceived: (msg) {
+            final data = jsonDecode(msg.message);
+            if (data is! Map || data['action'] is! String) return;
+            // ...
+          });
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $C.addJavaScriptChannel(...)
+              - pattern: $C.addJavascriptHandler(...)
+          # Report the call itself, not the start of a cascade (controller..a()..b()).
+          - pattern-regex: \b(addJavaScriptChannel|addJavascriptHandler)\s*\(
+      - pattern: JavascriptChannel(...)
+
+  - id: zazil.dart.webview-javascript-enabled
+    languages: [dart]
+    severity: INFO
+    message: >-
+      JavaScript is enabled in this WebView. It is needed for most web content, but it
+      turns any injected HTML into script execution (XSS) inside the app.
+    metadata:
+      title: WebView with JavaScript enabled
+      severity: info
+      cwe: [CWE-79]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {android: [MASTG-TEST-0252], ios: [MASTG-TEST-0332]}
+      references:
+        - https://pub.dev/documentation/webview_flutter/latest/webview_flutter/JavaScriptMode.html
+      fix: >-
+        Keep JavaScript disabled unless the page needs it; when it does, load only
+        trusted HTTPS URLs and never build HTML from user or server input.
+      fix-example: |
+        controller.setJavaScriptMode(JavaScriptMode.disabled);
+    pattern-either:
+      - pattern: JavaScriptMode.unrestricted
+      - pattern: JavascriptMode.unrestricted
+
+  - id: zazil.dart.webview-load-html-interpolated
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      HTML built by string interpolation is loaded into a WebView: if any of the values
+      come from the user, a server or an AI response, they can inject script (XSS).
+    metadata:
+      title: WebView loads HTML built from interpolated values
+      severity: medium
+      cwe: [CWE-79]
+      masvs: [MASVS-PLATFORM-2, MASVS-CODE-4]
+      mastg: {ios: [MASTG-TEST-0332]}
+      references:
+        - https://owasp.org/www-community/attacks/xss/
+      fix: >-
+        Escape every value with HtmlEscape (dart:convert) before putting it in HTML, or
+        pass data to the page through a JavaScript channel as JSON.
+      fix-example: |
+        // Before
+        controller.loadHtmlString('<p>$message</p>');
+
+        // After
+        const escape = HtmlEscape();
+        controller.loadHtmlString('<p>${escape.convert(message)}</p>');
+    patterns:
+      - pattern-either:
+          - pattern: $C.loadHtmlString($HTML, ...)
+          - pattern: '$C.loadData(data: $HTML, ...)'
+          - pattern: $C.runJavaScript($HTML)
+          - pattern: '$C.evaluateJavascript(source: $HTML)'
+      - metavariable-regex:
+          metavariable: $HTML
+          regex: (?s)^r?['"].*(\$\w|\$\{)(?!\s*(escape|htmlEscape|HtmlEscape|jsonEncode))

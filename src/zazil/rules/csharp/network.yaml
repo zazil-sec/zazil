@@ -1,0 +1,73 @@
+# Zazil rules for C# (.NET MAUI, Xamarin): network (MASVS-NETWORK).
+rules:
+  - id: zazil.csharp.tls-validation-disabled
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      TLS server certificate validation is turned off: the callback accepts every
+      certificate, so anyone on the network path (public Wi-Fi, a proxy) can read and
+      change the app's traffic.
+    metadata:
+      title: TLS certificate validation disabled
+      severity: high
+      cwe: [CWE-295]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0282], ios: [MASTG-TEST-0396]}
+      references:
+        - https://learn.microsoft.com/dotnet/api/system.net.http.httpclienthandler.servercertificatecustomvalidationcallback
+        - https://learn.microsoft.com/dotnet/maui/data-cloud/local-web-services
+      fix: >-
+        Remove the callback so the platform validates certificates. To reach a local
+        development server, trust its certificate only in DEBUG builds and only for
+        that host; to pin, compare the server's public key instead of returning true.
+      fix-example: |
+        // Before
+        handler.ServerCertificateCustomValidationCallback = (msg, cert, chain, errors) => true;
+
+        // After: default validation (remove the line). Development only:
+        #if DEBUG
+        handler.ServerCertificateCustomValidationCallback = (msg, cert, chain, errors) =>
+            msg.RequestUri?.IsLoopback == true || errors == SslPolicyErrors.None;
+        #endif
+    pattern-either:
+      - pattern: $H.ServerCertificateCustomValidationCallback = ($A, $B, $C, $D) => true
+      - pattern: |
+          $H.ServerCertificateCustomValidationCallback = ($A, $B, $C, $D) => { return true; }
+      - pattern: $H.ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+      - pattern: 'new $T { ..., ServerCertificateCustomValidationCallback = ($A, $B, $C, $D) => true, ... }'
+      - pattern: 'new $T { ..., ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator, ... }'
+      - pattern: ServicePointManager.ServerCertificateValidationCallback += ($A, $B, $C, $D) => true
+      - pattern: ServicePointManager.ServerCertificateValidationCallback = ($A, $B, $C, $D) => true
+      - pattern: $H.RemoteCertificateValidationCallback = ($A, $B, $C, $D) => true
+      - pattern: $H.TrustOverrideForUrl = ($A, $B, $C) => true
+
+  - id: zazil.csharp.cleartext-http-url
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      Hardcoded http:// URL: requests to it travel unencrypted and can be read or
+      changed on the network.
+    metadata:
+      title: Hardcoded cleartext HTTP URL
+      severity: medium
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0233], ios: [MASTG-TEST-0321]}
+      references:
+        - https://learn.microsoft.com/dotnet/maui/data-cloud/local-web-services
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/
+      fix: >-
+        Use https:// and keep Android cleartext traffic and iOS ATS exceptions off.
+        Keep development hosts out of release builds (#if DEBUG or appsettings per
+        configuration).
+      fix-example: |
+        // Before
+        const string BaseUrl = "http://api.example.com/v1";
+
+        // After
+        const string BaseUrl = "https://api.example.com/v1";
+    patterns:
+      - pattern: '"$URL"'
+      - metavariable-regex:
+          metavariable: $URL
+          regex: ^http://(?!(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[::1\]|schemas\.[\w.]+|www\.w3\.org|xamarin\.com/schemas|purl\.org|json-schema\.org|example\.(com|org)|.*\.example\.(com|org))([:/'"]|$))[\w\[]

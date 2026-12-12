@@ -1,0 +1,155 @@
+{
+ "version": "v4.7.2",
+ "file_name": "UnCrackable-Level1.ipa",
+ "app_name": "UnCrackable1",
+ "app_type": "Objective C",
+ "bundle_id": "sg.vp.UnCrackable1",
+ "app_version": "1.0",
+ "sha256": "8ade899b5f574f92dc2f1fb9fcf7093d9c6297e288985526391279cc5ae1db0f",
+ "binary_analysis": {
+  "findings": {
+   "Binary makes use of insecure API(s)": {
+    "detailed_desc": "The binary may contain the following insecure API(s) _memcpy, _strlen",
+    "severity": "warning",
+    "cvss": 6,
+    "cwe": "CWE-676: Use of Potentially Dangerous Function",
+    "owasp-mobile": "M7: Client Code Quality",
+    "masvs": "MSTG-CODE-8"
+   },
+   "Binary makes use of malloc function": {
+    "detailed_desc": "The binary may use _malloc function instead of calloc",
+    "severity": "warning",
+    "cvss": 2,
+    "cwe": "CWE-789: Uncontrolled Memory Allocation",
+    "owasp-mobile": "M7: Client Code Quality",
+    "masvs": "MSTG-CODE-8"
+   },
+   "Application is provisioned for Enterprise / All-Devices distribution": {
+    "detailed_desc": "The embedded.mobileprovision profile has ProvisionsAllDevices set to true (Team: Vantage Point Security Pte. Ltd.). This build is provisioned with an In-House Enterprise profile allowing installation on any iOS device outside App Store review.",
+    "severity": "warning",
+    "cvss": 4.3,
+    "cwe": "CWE-284: Improper Access Control",
+    "owasp-mobile": "M1: Improper Platform Usage",
+    "masvs": "MSTG-ARCH-1"
+   }
+  },
+  "summary": {
+   "high": 0,
+   "warning": 3,
+   "info": 0,
+   "secure": 0,
+   "suppressed": 0
+  }
+ },
+ "macho_analysis": {
+  "name": "UnCrackable Level 1",
+  "nx": {
+   "has_nx": true,
+   "severity": "info",
+   "description": "The binary has NX bit set. This marks a memory page non-executable making attacker injected shellcode non-executable."
+  },
+  "pie": {
+   "has_pie": true,
+   "severity": "info",
+   "description": "The binary is build with -fPIC flag which enables Position independent code. This makes Return Oriented Programming (ROP) attacks much more difficult to execute reliably."
+  },
+  "stack_canary": {
+   "has_canary": true,
+   "severity": "info",
+   "description": "This binary has a stack canary value added to the stack so that it will be overwritten by a stack buffer that overflows the return address. This allows detection of overflows by verifying the integrity of the canary before function return."
+  },
+  "arc": {
+   "has_arc": true,
+   "severity": "info",
+   "description": "The binary is compiled with Automatic Reference Counting (ARC) flag. ARC is a compiler feature that provides automatic memory management of Objective-C objects and is an exploit mitigation mechanism against memory corruption vulnerabilities."
+  },
+  "rpath": {
+   "has_rpath": true,
+   "severity": "warning",
+   "description": "The binary has Runpath Search Path (@rpath) set. In certain cases an attacker can abuse this feature to run arbitrary executable for code execution and privilege escalation. Remove the compiler option -rpath to remove @rpath."
+  },
+  "code_signature": {
+   "has_code_signature": true,
+   "severity": "info",
+   "description": "This binary has a code signature."
+  },
+  "encrypted": {
+   "is_encrypted": false,
+   "severity": "warning",
+   "description": "This binary is not encrypted."
+  },
+  "symbol": {
+   "is_stripped": true,
+   "severity": "info",
+   "description": "Debug Symbols are stripped"
+  }
+ },
+ "ats_analysis": {
+  "ats_findings": [],
+  "ats_summary": {}
+ },
+ "code_analysis": {
+  "findings": {},
+  "summary": {}
+ },
+ "js_analysis": {
+  "frameworks": [],
+  "hermes": {},
+  "findings": {},
+  "summary": {}
+ },
+ "permissions": {},
+ "file_analysis": [
+  {
+   "issue": "Plist Files",
+   "files": [
+    {
+     "file_path": "UnCrackable Level 1.app/Info.plist",
+     "type": "ipa",
+     "hash": "4a194577fa84b00960c49bf031397396"
+    },
+    {
+     "file_path": "UnCrackable Level 1.app/Base.lproj/Main.storyboardc/Info.plist",
+     "type": "ipa",
+     "hash": "4a194577fa84b00960c49bf031397396"
+    },
+    {
+     "file_path": "UnCrackable Level 1.app/Base.lproj/LaunchScreen.storyboardc/Info.plist",
+     "type": "ipa",
+     "hash": "4a194577fa84b00960c49bf031397396"
+    }
+   ]
+  }
+ ],
+ "firebase_urls": [],
+ "domains": {
+  "crl.apple.com": {
+   "bad": "no",
+   "ofac": false,
+   "geolocation": {}
+  },
+  "ocsp.apple.com": {
+   "bad": "no",
+   "ofac": false,
+   "geolocation": {}
+  },
+  "www.apple.com": {
+   "bad": "no",
+   "ofac": false,
+   "geolocation": {}
+  }
+ },
+ "trackers": {
+  "detected_trackers": 0,
+  "total_trackers": 432,
+  "trackers": []
+ },
+ "secrets": [],
+ "_scorecard_counts": {
+  "high": 0,
+  "warning": 4,
+  "info": 0,
+  "hotspot": 0,
+  "secure": 1
+ }
+}

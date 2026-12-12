@@ -1,0 +1,145 @@
+# Zazil rules for Capacitor configuration (capacitor.config.json / .ts / .js).
+# Plain-text rules: the settings are the same in JSON and in TypeScript.
+rules:
+  - id: zazil.hybrid.capacitor-cleartext
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["capacitor.config.json", "capacitor.config.ts", "capacitor.config.js"]
+    message: >-
+      server.cleartext is true: the Android app may send and receive data over plain
+      HTTP, which anyone on the network can read or change.
+    metadata:
+      title: Capacitor allows cleartext HTTP traffic
+      severity: medium
+      platform: android
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0237]}
+      references:
+        - https://capacitorjs.com/docs/config
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0237/
+      fix: >-
+        Remove server.cleartext (it is meant for live reload against a local dev server)
+        and serve every endpoint over HTTPS. If live reload needs it, set it only in a
+        development config.
+      fix-example: |
+        // Before (capacitor.config.ts)
+        server: { url: 'http://192.168.1.20:8100', cleartext: true },
+
+        // After: no server block in the release config
+        const config: CapacitorConfig = { appId: 'com.example.app', appName: 'App', webDir: 'www' };
+    pattern-regex: \bcleartext["']?\s*:\s*true\b
+
+  - id: zazil.hybrid.capacitor-mixed-content
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["capacitor.config.json", "capacitor.config.ts", "capacitor.config.js"]
+    message: >-
+      android.allowMixedContent is true: HTTPS pages in the WebView may load scripts and
+      other content over cleartext HTTP, which a network attacker can replace.
+    metadata:
+      title: Capacitor WebView allows mixed (HTTP in HTTPS) content
+      severity: medium
+      platform: android
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0237]}
+      references:
+        - https://capacitorjs.com/docs/config
+      fix: >-
+        Remove allowMixedContent and load every resource over HTTPS.
+      fix-example: |
+        // Before
+        android: { allowMixedContent: true },
+
+        // After
+        android: {},
+    pattern-regex: \ballowMixedContent["']?\s*:\s*true\b
+
+  - id: zazil.hybrid.capacitor-webview-debugging
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["capacitor.config.json", "capacitor.config.ts", "capacitor.config.js"]
+    message: >-
+      webContentsDebuggingEnabled is true: the WebView can be inspected with Chrome or
+      Safari developer tools in release builds, exposing its storage and letting anyone
+      run JavaScript (and native plugins) in the app.
+    metadata:
+      title: Capacitor WebView debugging enabled
+      severity: medium
+      cwe: [CWE-489]
+      masvs: [MASVS-RESILIENCE-4]
+      mastg: {android: [MASTG-TEST-0227]}
+      references:
+        - https://capacitorjs.com/docs/config
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-RESILIENCE/MASTG-TEST-0227/
+      fix: >-
+        Remove the setting: Capacitor enables WebView debugging in debug builds only by
+        default.
+      fix-example: |
+        // Before
+        android: { webContentsDebuggingEnabled: true },
+
+        // After
+        android: {},
+    pattern-regex: \bwebContentsDebuggingEnabled["']?\s*:\s*true\b
+
+  - id: zazil.hybrid.capacitor-remote-server-url
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["capacitor.config.json", "capacitor.config.ts", "capacitor.config.js"]
+    message: >-
+      server.url points to a remote http:// address: the app loads its whole web code
+      (with access to every native plugin) over cleartext HTTP instead of from the
+      bundled files.
+    metadata:
+      title: Capacitor app loads its web code from a cleartext URL
+      severity: high
+      cwe: [CWE-319, CWE-829]
+      masvs: [MASVS-NETWORK-1, MASVS-CODE-4]
+      mastg: {android: [MASTG-TEST-0237]}
+      references:
+        - https://capacitorjs.com/docs/config
+        - https://capacitorjs.com/docs/guides/live-reload
+      fix: >-
+        Remove server.url from the release config so the app serves its bundled webDir.
+        Use it only for live reload during development.
+      fix-example: |
+        // Before
+        server: { url: 'http://app.example.com', cleartext: true },
+
+        // After: no server.url in the release config
+        webDir: 'www',
+    pattern-regex: \burl["']?\s*:\s*["']http://(?!(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)[\d.]*)
+
+  - id: zazil.hybrid.capacitor-allow-navigation-wildcard
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["capacitor.config.json", "capacitor.config.ts", "capacitor.config.js"]
+    message: >-
+      server.allowNavigation lets the WebView navigate to any host ("*"). A link or
+      redirect can then load a foreign site inside the app, where it can call native
+      plugins through the Capacitor bridge.
+    metadata:
+      title: Capacitor WebView may navigate to any host
+      severity: medium
+      cwe: [CWE-942]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {android: [MASTG-TEST-0252], ios: [MASTG-TEST-0332]}
+      references:
+        - https://capacitorjs.com/docs/config
+      fix: >-
+        List only the hosts the app must open inside the WebView; open everything else in
+        the system browser (@capacitor/browser).
+      fix-example: |
+        // Before
+        server: { allowNavigation: ['*'] },
+
+        // After
+        server: { allowNavigation: ['auth.example.com'] },
+    pattern-regex: \ballowNavigation["']?\s*:\s*\[[^\]]*["']\*["']

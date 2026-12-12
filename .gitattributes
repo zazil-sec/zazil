@@ -1,0 +1,7 @@
+* text=auto
+*.ps1 text eol=crlf
+*.sh text eol=lf
+*.apk binary
+*.ipa binary
+*.aab binary
+*.pdf binary

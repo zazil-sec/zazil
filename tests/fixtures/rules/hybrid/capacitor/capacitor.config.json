@@ -1,0 +1,14 @@
+{
+  "appId": "com.example.safe",
+  "appName": "Safe",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "url": "http://192.168.1.20:8100",
+    "allowNavigation": ["auth.example.com"]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

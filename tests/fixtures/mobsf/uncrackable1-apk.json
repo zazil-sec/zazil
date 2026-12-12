@@ -1,0 +1,155 @@
+{
+ "version": "v4.7.2",
+ "file_name": "UnCrackable-Level1.apk",
+ "app_name": "Uncrackable1",
+ "app_type": "apk",
+ "package_name": "owasp.mstg.uncrackable1",
+ "version_name": "1.0",
+ "sha256": "1da8bf57d266109f9a07c01bf7111a1975ce01f190b9d914bcd3ae3dbef96f21",
+ "certificate_analysis": {
+  "certificate_findings": [
+   [
+    "info",
+    "Application is signed with a code signing certificate",
+    "Signed Application"
+   ],
+   [
+    "warning",
+    "Application is signed with v1 signature scheme, making it vulnerable to Janus vulnerability on Android 5.0-8.0, if signed only with v1 signature scheme. Applications running on Android 5.0-7.0 signed with v1, and v2/v3 scheme is also vulnerable.",
+    "Application vulnerable to Janus Vulnerability"
+   ]
+  ],
+  "certificate_summary": {
+   "high": 0,
+   "warning": 1,
+   "info": 1
+  }
+ },
+ "manifest_analysis": {
+  "manifest_findings": [
+   {
+    "rule": "vulnerable_os_version",
+    "title": "App can be installed on a vulnerable unpatched Android version 4.4-4.4.4, [minSdk=19]",
+    "severity": "high",
+    "description": "This application can be installed on an older version of android that has multiple unfixed vulnerabilities. These devices won't receive reasonable security updates from Google. Support an Android version => 10, API 29 to receive reasonable security updates.",
+    "name": "App can be installed on a vulnerable unpatched Android version 4.4-4.4.4, [minSdk=19]",
+    "component": [
+     "4.4-4.4.4",
+     "19"
+    ]
+   },
+   {
+    "rule": "app_allowbackup",
+    "title": "Application Data can be Backed up [android:allowBackup=true]",
+    "severity": "warning",
+    "description": "This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device.",
+    "name": "Application Data can be Backed up [android:allowBackup=true]",
+    "component": []
+   }
+  ],
+  "manifest_summary": {
+   "high": 1,
+   "warning": 1,
+   "info": 0,
+   "suppressed": 0
+  }
+ },
+ "network_security": {
+  "network_findings": [],
+  "network_summary": {}
+ },
+ "binary_analysis": [],
+ "code_analysis": {
+  "findings": {
+   "android_aws_ecb_default": {
+    "files": {
+     "sg/vantagepoint/a/a.java": "13"
+    },
+    "metadata": {
+     "cvss": 5.9,
+     "cwe": "CWE-327: Use of a Broken or Risky Cryptographic Algorithm",
+     "owasp-mobile": "M5: Insufficient Cryptography",
+     "masvs": "MSTG-CRYPTO-2",
+     "ref": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x04g-Testing-Cryptography.md#weak-block-cipher-mode",
+     "description": "Calling Cipher.getInstance(\"AES\") will return AES ECB mode by default. ECB mode is known to be weak as it results in the same ciphertext for identical blocks of plaintext.",
+     "severity": "high"
+    }
+   },
+   "android_su_detect": {
+    "files": {
+     "sg/vantagepoint/a/c.java": "23"
+    },
+    "metadata": {
+     "cvss": 0,
+     "cwe": "CWE-250: Execution with Unnecessary Privileges",
+     "owasp-mobile": "",
+     "masvs": "MSTG-RESILIENCE-1",
+     "ref": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05j-Testing-Resiliency-Against-Reverse-Engineering.md#testing-root-detection-mstg-resilience-1",
+     "description": "This App may request root (Super User) privileges.",
+     "severity": "warning"
+    }
+   },
+   "android_detect_root": {
+    "files": {
+     "sg/vantagepoint/a/c.java": "19,23"
+    },
+    "metadata": {
+     "cvss": 0,
+     "cwe": "",
+     "masvs": "MSTG-RESILIENCE-1",
+     "owasp-mobile": "",
+     "ref": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05j-Testing-Resiliency-Against-Reverse-Engineering.md#testing-root-detection-mstg-resilience-1",
+     "description": "This App may have root detection capabilities.",
+     "severity": "good"
+    }
+   },
+   "android_logging": {
+    "files": {
+     "sg/vantagepoint/uncrackable1/a.java": "14"
+    },
+    "metadata": {
+     "cvss": 7.5,
+     "cwe": "CWE-532: Insertion of Sensitive Information into Log File",
+     "owasp-mobile": "",
+     "masvs": "MSTG-STORAGE-3",
+     "ref": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05d-Testing-Data-Storage.md#logs",
+     "description": "The App logs information. Sensitive information should never be logged.",
+     "severity": "info"
+    }
+   }
+  },
+  "summary": {
+   "high": 1,
+   "warning": 1,
+   "info": 1,
+   "secure": 1,
+   "suppressed": 0
+  }
+ },
+ "js_analysis": {
+  "frameworks": [],
+  "hermes": {},
+  "findings": {},
+  "summary": {}
+ },
+ "permissions": {},
+ "file_analysis": [],
+ "firebase_urls": [],
+ "domains": {},
+ "trackers": {
+  "detected_trackers": 0,
+  "total_trackers": 432,
+  "trackers": []
+ },
+ "secrets": [
+  "\"redacted_0\" : \"x\"",
+  "\"redacted_1\" : \"x\""
+ ],
+ "_scorecard_counts": {
+  "high": 2,
+  "warning": 4,
+  "info": 1,
+  "hotspot": 0,
+  "secure": 2
+ }
+}

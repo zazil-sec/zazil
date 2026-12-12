@@ -1,0 +1,125 @@
+# Zazil rules for Kotlin Multiplatform (commonMain, iosMain): data storage
+# (MASVS-STORAGE). mobsfscan covers the Android APIs (SharedPreferences...) in
+# Kotlin; these rules cover the multiplatform libraries and the iOS APIs that KMP
+# code calls from Kotlin.
+rules:
+  - id: zazil.kotlin.settings-sensitive-data
+    languages: [kotlin]
+    severity: WARNING
+    message: >-
+      Sensitive value stored with multiplatform-settings (or a similar key-value
+      store), which is backed by SharedPreferences on Android and NSUserDefaults on
+      iOS: plain files that end up in backups and are readable on rooted or
+      jailbroken devices.
+    metadata:
+      title: Sensitive data stored unencrypted in multiplatform Settings
+      severity: medium
+      cwe: [CWE-312, CWE-922]
+      masvs: [MASVS-STORAGE-1]
+      mastg: {android: [MASTG-TEST-0207], ios: [MASTG-TEST-0300]}
+      references:
+        - https://github.com/russhwolf/multiplatform-settings
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0207/
+      fix: >-
+        Keep secrets in the Keychain / Keystore: use KeychainSettings on iOS and an
+        encrypted store on Android (for example a Keystore-backed implementation of the
+        same Settings interface, provided with expect/actual), or a KMP secure storage
+        library such as KSafe or kvault.
+      fix-example: |
+        // Before (commonMain)
+        settings.putString("auth_token", token)
+
+        // After (commonMain): inject a secure implementation
+        expect fun secureSettings(): Settings
+        secureSettings().putString("auth_token", token)
+        settings.remove("auth_token")
+
+        // iosMain
+        @OptIn(ExperimentalSettingsImplementation::class)
+        actual fun secureSettings(): Settings = KeychainSettings(service = "auth")
+    patterns:
+      - pattern-either:
+          - pattern: $S.putString($K, $V)
+          - pattern: $S.putStringOrNull($K, $V)
+          - pattern: $S[$K] = $V
+          - pattern: $S.set($K, $V)
+      - pattern-not: $S.putString($K, "...")
+      - pattern-not: $S[$K] = "..."
+      - metavariable-regex:
+          metavariable: $S
+          regex: (?i)^(\w+\.)*_?\w*(settings|prefs|preferences|store|storage|cache)$
+      - metavariable-regex:
+          metavariable: $K
+          regex: (?i).*(passw|passwd|pwd|token|secret|api_?key|apikey|private_?key|credential|session|jwt|\bpin(code)?\b|_pin|otp|cvv|card_?number|refresh|bearer|auth|mnemonic|seed_?phrase)
+      - pattern-not-inside: |
+          KeychainSettings(...)
+
+  - id: zazil.kotlin.nsuserdefaults-sensitive-data
+    languages: [kotlin]
+    severity: WARNING
+    message: >-
+      Sensitive value stored in NSUserDefaults from Kotlin (iosMain). It is a plain
+      plist in the app container, included in backups.
+    metadata:
+      title: Sensitive data stored unencrypted in NSUserDefaults
+      severity: medium
+      cwe: [CWE-312, CWE-922]
+      masvs: [MASVS-STORAGE-1]
+      mastg: {ios: [MASTG-TEST-0300]}
+      platform: ios
+      references:
+        - https://developer.apple.com/documentation/foundation/userdefaults
+        - https://developer.apple.com/documentation/security/keychain-services
+      fix: >-
+        Store secrets in the Keychain (SecItemAdd from iosMain, or KeychainSettings from
+        multiplatform-settings).
+      fix-example: |
+        // Before (iosMain)
+        NSUserDefaults.standardUserDefaults.setObject(token, forKey = "auth_token")
+
+        // After (iosMain)
+        KeychainSettings(service = "auth").putString("auth_token", token)
+    patterns:
+      - pattern-either:
+          - pattern: $D.setObject($V, forKey = $K)
+          - pattern: $D.setValue($V, forKey = $K)
+          - pattern: $D.setObject($V, $K)
+      - metavariable-regex:
+          metavariable: $D
+          regex: (?i).*(userdefaults|defaults)$
+      - metavariable-regex:
+          metavariable: $K
+          regex: (?i).*(passw|passwd|pwd|token|secret|api_?key|apikey|private_?key|credential|session|jwt|\bpin(code)?\b|_pin|otp|cvv|refresh|bearer|auth|mnemonic|seed_?phrase)
+
+  - id: zazil.kotlin.clipboard-sensitive-data
+    languages: [kotlin]
+    severity: INFO
+    message: >-
+      A secret is copied to the system clipboard, where other apps (and on iOS the
+      Universal Clipboard on the user's other devices) can read it.
+    metadata:
+      title: Sensitive data copied to the clipboard
+      severity: low
+      cwe: [CWE-200]
+      masvs: [MASVS-PLATFORM-1, MASVS-STORAGE-2]
+      mastg: {ios: [MASTG-TEST-0276, MASTG-TEST-0278]}
+      references:
+        - https://developer.android.com/develop/ui/views/touch-and-input/copy-paste#SensitiveContent
+      fix: >-
+        Do not offer copying for passwords, tokens or keys. If it is needed, mark the
+        clip as sensitive on Android 13+ and clear it after a short time.
+      fix-example: |
+        // Before
+        clipboardManager.setText(AnnotatedString(password))
+
+        // After: don't copy secrets; for codes the user must paste, clear soon after
+        clipboardManager.setText(AnnotatedString(recoveryCode))
+        scope.launch { delay(30_000); clipboardManager.setText(AnnotatedString("")) }
+    patterns:
+      - pattern-either:
+          - pattern: $C.setText(AnnotatedString($V))
+          - pattern: UIPasteboard.generalPasteboard.string = $V
+          - pattern: UIPasteboard.generalPasteboard.setString($V)
+      - metavariable-regex:
+          metavariable: $V
+          regex: (?i).*(passw|passwd|pwd|token|secret|api_?key|private_?key|credential|jwt|\bpin\b|otp|cvv|mnemonic|seed_?phrase)

@@ -1,0 +1,214 @@
+# Zazil rules for JavaScript / TypeScript: cryptography (MASVS-CRYPTO).
+# Covers crypto-js, node-forge, react-native-quick-crypto / Node crypto and expo-crypto.
+rules:
+  - id: zazil.js.hardcoded-crypto-key
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      The encryption key (or passphrase) is a constant in the code. JavaScript bundles
+      are easy to extract from an APK or IPA, so anyone can decrypt what this key
+      protects.
+    metadata:
+      title: Hardcoded encryption key
+      severity: high
+      cwe: [CWE-321, CWE-798]
+      masvs: [MASVS-CRYPTO-2]
+      mastg: {android: [MASTG-TEST-0212], ios: [MASTG-TEST-0213]}
+      references:
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0212/
+        - https://github.com/oblador/react-native-keychain
+      fix: >-
+        Generate a random key on the device the first time it is needed and keep it in
+        the Keychain / Keystore (react-native-keychain, expo-secure-store or a secure
+        storage plugin). If the data must be shared with a server, use a key the server
+        sends after the user signs in, never one shipped in the bundle.
+      fix-example: |
+        // Before
+        const cipher = CryptoJS.AES.encrypt(data, 'my-super-secret-key');
+
+        // After (expo-crypto + expo-secure-store)
+        let key = await SecureStore.getItemAsync('enc_key');
+        if (!key) {
+          key = Buffer.from(Crypto.getRandomBytes(32)).toString('hex');
+          await SecureStore.setItemAsync('enc_key', key);
+        }
+        const cipher = CryptoJS.AES.encrypt(data, CryptoJS.enc.Hex.parse(key), { iv: CryptoJS.lib.WordArray.random(16) });
+    pattern-either:
+      - pattern: CryptoJS.$ALG.encrypt($D, "...", ...)
+      - pattern: CryptoJS.$ALG.decrypt($D, "...", ...)
+      - pattern: CryptoJS.$ALG.encrypt($D, CryptoJS.enc.$ENC.parse("..."), ...)
+      - pattern: CryptoJS.$ALG.decrypt($D, CryptoJS.enc.$ENC.parse("..."), ...)
+      - pattern: CryptoJS.$HMAC($D, "...")
+      - pattern: $C.createCipheriv($A, "...", ...)
+      - pattern: $C.createDecipheriv($A, "...", ...)
+      - pattern: $C.createCipheriv($A, Buffer.from("...", ...), ...)
+      - pattern: $C.createDecipheriv($A, Buffer.from("...", ...), ...)
+      - pattern: forge.cipher.createCipher($A, "...")
+      - pattern: forge.cipher.createDecipher($A, "...")
+
+  - id: zazil.js.static-iv
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The initialization vector is a constant. With the same key, equal plaintexts give
+      equal ciphertexts, and with CTR/GCM a reused IV can reveal the plaintext.
+    metadata:
+      title: Static or zero initialization vector (IV)
+      severity: medium
+      cwe: [CWE-329, CWE-1204]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0221], ios: [MASTG-TEST-0210]}
+      references:
+        - https://cryptojs.gitbook.io/docs/#ciphers
+      fix: >-
+        Generate a random IV for every encryption and store it next to the ciphertext.
+      fix-example: |
+        // Before
+        const iv = CryptoJS.enc.Utf8.parse('0000000000000000');
+        const enc = CryptoJS.AES.encrypt(data, key, { iv });
+
+        // After
+        const iv = CryptoJS.lib.WordArray.random(16);
+        const enc = CryptoJS.AES.encrypt(data, key, { iv });
+        const stored = iv.toString() + ':' + enc.toString();
+    pattern-either:
+      - pattern: '{..., iv: CryptoJS.enc.$ENC.parse("..."), ...}'
+      - pattern: '{..., iv: "...", ...}'
+      - pattern: $C.createCipheriv($A, $K, "...")
+      - pattern: $C.createCipheriv($A, $K, Buffer.from("...", ...))
+      - pattern: $C.createCipheriv($A, $K, Buffer.alloc($N))
+      - pattern: $C.createCipheriv($A, $K, new Uint8Array($N))
+
+  - id: zazil.js.weak-hash
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      MD5 and SHA-1 are broken: collisions can be computed. Do not use them for
+      signatures, integrity checks or password storage.
+    metadata:
+      title: Weak hash algorithm (MD5 or SHA-1)
+      severity: medium
+      cwe: [CWE-327, CWE-328]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {ios: [MASTG-TEST-0211]}
+      references:
+        - https://docs.expo.dev/versions/latest/sdk/crypto/
+      fix: >-
+        Use SHA-256 or better for integrity, HMAC-SHA256 for message authentication, and a
+        password hashing function (Argon2, scrypt, PBKDF2 with many iterations) for
+        passwords.
+      fix-example: |
+        // Before
+        const digest = CryptoJS.MD5(data).toString();
+
+        // After
+        const digest = CryptoJS.SHA256(data).toString();
+    pattern-either:
+      - pattern: CryptoJS.MD5(...)
+      - pattern: CryptoJS.SHA1(...)
+      - pattern: CryptoJS.HmacMD5(...)
+      - pattern: CryptoJS.HmacSHA1(...)
+      - pattern: $C.createHash("md5")
+      - pattern: $C.createHash("sha1")
+      - pattern: $C.createHmac("md5", ...)
+      - pattern: $C.createHmac("sha1", ...)
+      - pattern: forge.md.md5.create()
+      - pattern: forge.md.sha1.create()
+      - pattern: Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.MD5, ...)
+      - pattern: Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA1, ...)
+      - pattern: digestStringAsync(CryptoDigestAlgorithm.MD5, ...)
+      - pattern: digestStringAsync(CryptoDigestAlgorithm.SHA1, ...)
+
+  - id: zazil.js.broken-cipher
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Broken cipher or mode: ECB leaks patterns of the plaintext, and DES, 3DES and RC4
+      are no longer considered secure.
+    metadata:
+      title: Broken cipher or ECB mode
+      severity: high
+      cwe: [CWE-327]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0221], ios: [MASTG-TEST-0210]}
+      references:
+        - https://cryptojs.gitbook.io/docs/#block-modes-and-padding
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0221/
+      fix: >-
+        Use AES-GCM (authenticated encryption) with a random IV per message.
+      fix-example: |
+        // Before
+        CryptoJS.AES.encrypt(data, key, { mode: CryptoJS.mode.ECB });
+
+        // After (react-native-quick-crypto / Node crypto)
+        const iv = crypto.randomBytes(12);
+        const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+        const enc = Buffer.concat([cipher.update(data, 'utf8'), cipher.final()]);
+        const tag = cipher.getAuthTag();
+    pattern-either:
+      - pattern: CryptoJS.mode.ECB
+      - pattern: CryptoJS.DES.$F(...)
+      - pattern: CryptoJS.TripleDES.$F(...)
+      - pattern: CryptoJS.RC4.$F(...)
+      - pattern: CryptoJS.RC4Drop.$F(...)
+      - patterns:
+          - pattern-either:
+              - pattern: $C.createCipheriv("$ALG", ...)
+              - pattern: $C.createDecipheriv("$ALG", ...)
+              - pattern: forge.cipher.createCipher("$ALG", ...)
+              - pattern: forge.cipher.createDecipher("$ALG", ...)
+          - metavariable-regex:
+              metavariable: $ALG
+              regex: (?i)^(des|des-.*|des3|3des.*|rc4.*|rc2.*|bf.*|blowfish.*|.*-ecb)$
+
+  - id: zazil.js.insecure-random
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Math.random() is not cryptographically secure: values used as tokens, keys, salts,
+      nonces or OTPs can be predicted.
+    metadata:
+      title: Non-cryptographic random generator used for a security value
+      severity: medium
+      cwe: [CWE-338]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0204], ios: [MASTG-TEST-0311]}
+      references:
+        - https://docs.expo.dev/versions/latest/sdk/crypto/#cryptogetrandombytesbytecount
+        - https://github.com/LinusU/react-native-get-random-values
+      fix: >-
+        Use crypto.getRandomValues (react-native-get-random-values polyfill),
+        expo-crypto's getRandomBytes / randomUUID, or react-native-quick-crypto's
+        randomBytes for anything an attacker must not guess.
+      fix-example: |
+        // Before
+        const nonce = Math.random().toString(36).slice(2);
+
+        // After
+        import 'react-native-get-random-values';
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        const nonce = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    patterns:
+      - pattern: Math.random()
+      - pattern-either:
+          - patterns:
+              - pattern-inside: |
+                  function $FUNC(...) { ... }
+              - metavariable-regex:
+                  metavariable: $FUNC
+                  regex: (?i).*(token|secret|password|passwd|salt|nonce|otp|\bkey|Key|_key|iv\b|uuid|session|pin\b|Pin|code(?!c))
+          - patterns:
+              - pattern-inside: $VAR = <... Math.random() ...>;
+              - metavariable-regex:
+                  metavariable: $VAR
+                  regex: (?i).*(token|secret|password|salt|nonce|otp|key|uuid|session|\biv\b)
+          - patterns:
+              - pattern-inside: $VAR = (...) => { ... };
+              - metavariable-regex:
+                  metavariable: $VAR
+                  regex: (?i).*(token|secret|password|salt|nonce|otp|key|uuid|session)
+          - patterns:
+              - pattern-inside: $VAR = (...) => $BODY;
+              - metavariable-regex:
+                  metavariable: $VAR
+                  regex: (?i).*(token|secret|password|salt|nonce|otp|key|uuid|session)

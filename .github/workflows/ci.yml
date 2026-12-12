@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (real Opengrep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Zazil
+        run: python -m pip install -e ".[dev]"
+      - name: Install Opengrep
+        env:
+          ZAZIL_ENGINES: opengrep
+        run: bash src/zazil/ci/install-engines.sh "${RUNNER_TEMP}/engines" | tail -n1 >> "${GITHUB_PATH}"
+      - name: Run tests (rules checked against their annotated cases)
+        run: |
+          opengrep --version
+          python -m pytest -q
+
+  action:
+    name: GitHub Action self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Opengrep skips tests/ folders by default: scan a copy of the rule cases.
+      - name: Copy the rule test cases
+        run: cp -r tests/fixtures/rules "${RUNNER_TEMP}/zazil-cases"
+      - name: Zazil
+        id: zazil
+        uses: ./
+        # fail-on high is expected to fail this step (the cases are full of high findings).
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/zazil-cases
+          upload-sarif: "false"
+          category: zazil-selftest
+          fail-on: high
+      - name: Check the report
+        env:
+          SARIF: ${{ steps.zazil.outputs.sarif }}
+          FINDINGS: ${{ steps.zazil.outputs.findings }}
+          EXIT_CODE: ${{ steps.zazil.outputs.exit-code }}
+          OUTCOME: ${{ steps.zazil.outcome }}
+        run: |
+          echo "findings=${FINDINGS} exit-code=${EXIT_CODE}"
+          python - <<'PY'
+          import json, os
+          sarif = json.load(open(os.environ["SARIF"]))
+          runs = {r["tool"]["driver"]["name"]: r for r in sarif["runs"]}
+          print({name: len(r["results"]) for name, r in runs.items()})
+          opengrep = runs["Opengrep"]["results"]
+          rules = {r["ruleId"] for r in opengrep}
+          for prefix in ("opengrep/zazil.csharp.", "opengrep/zazil.kotlin.", "opengrep/zazil.dart.", "opengrep/zazil.js."):
+              assert any(rule.startswith(prefix) for rule in rules), prefix
+          assert runs["Opengrep"]["originalUriBaseIds"]["SOURCE"]["uri"].startswith("file:///")
+          PY
+          # The cases include high findings, so fail-on high must report them.
+          test "${EXIT_CODE}" = "3"
+          test "${OUTCOME}" = "failure"

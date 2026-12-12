@@ -1,0 +1,107 @@
+# Zazil rules for JavaScript / TypeScript: deep links (MASVS-PLATFORM-1).
+rules:
+  - id: zazil.js.deeplink-url-to-sensitive-sink
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A URL that arrives through a deep link (custom scheme, App Link or Universal Link)
+      reaches a WebView, a navigation or a request without being checked. Any app or web
+      page can open the link, so it can load attacker content inside the app (with
+      its bridge and cookies), redirect the user or send the user's token to another
+      server.
+    metadata:
+      title: Deep link URL used without validation
+      severity: medium
+      cwe: [CWE-939, CWE-601]
+      masvs: [MASVS-PLATFORM-1, MASVS-CODE-4]
+      mastg: {android: [MASTG-TEST-0394], ios: [MASTG-TEST-0370, MASTG-TEST-0395]}
+      references:
+        - https://reactnative.dev/docs/linking
+        - https://capacitorjs.com/docs/guides/deep-links
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0394/
+      fix: >-
+        Parse the incoming URL and accept only the hosts, paths and parameters the app
+        expects (an allowlist), before using any part of it. Never load a URL taken from
+        a link straight into a WebView or pass it to Linking.openURL.
+      fix-example: |
+        // Before
+        Linking.addEventListener('url', ({ url }) => {
+          const target = new URL(url).searchParams.get('next');
+          navigation.navigate('Browser', { uri: target });
+        });
+
+        // After
+        const ALLOWED_HOSTS = new Set(['app.example.com']);
+        Linking.addEventListener('url', ({ url }) => {
+          const target = new URL(new URL(url).searchParams.get('next') ?? '', 'https://app.example.com');
+          if (target.protocol !== 'https:' || !ALLOWED_HOSTS.has(target.hostname)) return;
+          navigation.navigate('Browser', { uri: target.href });
+        });
+    mode: taint
+    pattern-sources:
+      - pattern: Linking.getInitialURL()
+      - pattern: Linking.useURL()
+      - pattern: useURL()
+      - pattern: useLinkingURL()
+      - patterns:
+          - pattern-inside: Linking.addEventListener("url", ($E) => {...})
+          - pattern: $E
+      - patterns:
+          - pattern-inside: Linking.addEventListener("url", function ($E) {...})
+          - pattern: $E
+      - patterns:
+          - pattern-inside: 'Linking.addEventListener("url", ({url}) => {...})'
+          - pattern: url
+      - patterns:
+          - pattern-inside: 'App.addListener("appUrlOpen", ({url}) => {...})'
+          - pattern: url
+      - patterns:
+          - pattern-inside: App.addListener("appUrlOpen", ($E) => {...})
+          - pattern: $E
+      - patterns:
+          - pattern-inside: universalLinks.subscribe($N, ($E) => {...})
+          - pattern: $E
+      - patterns:
+          - pattern-inside: |
+              window.handleOpenURL = function ($E) {...}
+          - pattern: $E
+      - patterns:
+          - pattern-inside: |
+              function handleOpenURL($E) {...}
+          - pattern: $E
+      # react-navigation fills route params from the linking config.
+      - pattern: $ROUTE.params
+      - pattern: useRoute().params
+      - pattern: useLocalSearchParams()
+      - pattern: useGlobalSearchParams()
+    pattern-sanitizers:
+      - pattern: isAllowed$X(...)
+      - pattern: isTrusted$X(...)
+      - pattern: isSafe$X(...)
+      - pattern: validate$X(...)
+      - pattern: $SET.has(...)
+      - pattern: encodeURIComponent(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: '<$W source={{uri: $SINK}} />'
+              - pattern: '<$W source={{..., uri: $SINK, ...}} />'
+          - focus-metavariable: $SINK
+      - pattern: Linking.openURL(...)
+      - pattern: window.location.href = $SINK
+      - pattern: window.location = $SINK
+      - pattern: location.href = $SINK
+      - pattern: window.location.assign(...)
+      - pattern: window.location.replace(...)
+      - pattern: window.open(...)
+      - pattern: InAppBrowser.open(...)
+      - pattern: InAppBrowser.create(...)
+      - pattern: cordova.InAppBrowser.open(...)
+      - pattern: '$REF.injectJavaScript(...)'
+      - pattern: eval(...)
+      - patterns:
+          - pattern-either:
+              - pattern: fetch($SINK, ...)
+              - pattern: axios($SINK, ...)
+              - pattern: axios.$M($SINK, ...)
+          - focus-metavariable: $SINK

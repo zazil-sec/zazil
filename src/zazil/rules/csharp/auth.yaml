@@ -1,0 +1,38 @@
+# Zazil rules for C# (.NET MAUI, Xamarin): authentication (MASVS-AUTH).
+rules:
+  - id: zazil.csharp.biometric-not-crypto-bound
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      Biometric prompt used as a yes/no check (Plugin.Fingerprint,
+      Plugin.Maui.Biometric). On a rooted or jailbroken device the result can be
+      flipped with a hook; it does not unlock any key.
+    metadata:
+      title: Biometric check not bound to a cryptographic key
+      severity: low
+      cwe: [CWE-287]
+      masvs: [MASVS-AUTH-2]
+      mastg: {android: [MASTG-TEST-0327], ios: [MASTG-TEST-0266]}
+      references:
+        - https://github.com/smstuebe/xamarin-fingerprint
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-AUTH/MASTG-TEST-0327/
+      fix: >-
+        For sensitive actions, keep the secret in the Keychain / Keystore with an
+        access control that requires biometrics (iOS SecAccessControl
+        BiometryCurrentSet, Android KeyGenParameterSpec with
+        SetUserAuthenticationRequired and a BiometricPrompt CryptoObject), so the
+        biometric prompt unlocks the key instead of returning a boolean.
+      fix-example: |
+        // Before
+        var result = await CrossFingerprint.Current.AuthenticateAsync(request);
+        if (result.Authenticated) ShowAccount();
+
+        // After: platform code, the key only works after biometric auth
+        // Android: KeyGenParameterSpec.Builder(alias, KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt)
+        //     .SetUserAuthenticationRequired(true) ... then BiometricPrompt.Authenticate(info, new CryptoObject(cipher))
+        // iOS: SecAccessControl(SecAccessible.WhenPasscodeSetThisDeviceOnly, SecAccessControlCreateFlags.BiometryCurrentSet)
+    pattern-either:
+      - pattern: CrossFingerprint.Current.AuthenticateAsync(...)
+      - pattern: BiometricAuthenticationService.Default.AuthenticateAsync(...)
+      - pattern: $C.EvaluatePolicyAsync(LAPolicy.DeviceOwnerAuthenticationWithBiometrics, ...)
+      - pattern: $C.EvaluatePolicy(LAPolicy.DeviceOwnerAuthenticationWithBiometrics, ...)

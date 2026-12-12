@@ -1,0 +1,77 @@
+# Zazil "protection present" rules for Dart / Flutter.
+#
+# These are not findings. mobsfscan reports missing protections (no certificate
+# pinning, no root detection, no FLAG_SECURE...) by looking at Java/Kotlin/Swift
+# code only, so in a Flutter app, where these protections live in Dart, it reports
+# them as missing even when they are there. When one of these rules matches, Zazil
+# drops the matching mobsfscan "missing" finding and records where the protection
+# was found (metadata.provides names the protection).
+rules:
+  - id: zazil.dart.protection.certificate-pinning
+    languages: [dart]
+    severity: INFO
+    message: Certificate pinning implemented in Dart.
+    metadata:
+      kind: protection
+      provides: certificate-pinning
+    pattern-either:
+      - pattern: 'SecurityContext(withTrustedRoots: false)'
+      - pattern: $CTX.setTrustedCertificatesBytes(...)
+      - pattern: $CTX.setTrustedCertificates(...)
+      - pattern: HttpCertificatePinning.check(...)
+      - pattern: CertificatePinningInterceptor(...)
+      - pattern: SslPinningPlugin.check(...)
+      - pattern: HttpCertificatePinningInterceptor(...)
+      - patterns:
+          - pattern: 'IOHttpClientAdapter(..., validateCertificate: $F, ...)'
+          - pattern-not: 'IOHttpClientAdapter(..., validateCertificate: (...) => true, ...)'
+
+  - id: zazil.dart.protection.screenshot-prevention
+    languages: [dart]
+    severity: INFO
+    message: Screenshot / screen recording protection set from Dart.
+    metadata:
+      kind: protection
+      provides: screenshot-prevention
+    pattern-either:
+      - pattern: FlutterWindowManager.addFlags(...)
+      - pattern: FlutterWindowManagerPlus.addFlags(...)
+      - pattern: ScreenProtector.preventScreenshotOn()
+      - pattern: ScreenProtector.protectDataLeakageOn()
+      - pattern: ScreenProtector.protectDataLeakageWithBlur()
+      - pattern: NoScreenshot.instance.screenshotOff()
+      - pattern: FlagSecure.set()
+      - pattern: SecureApplication(...)
+      - pattern: ScreenSecure.secureOn()
+
+  - id: zazil.dart.protection.root-detection
+    languages: [dart]
+    severity: INFO
+    message: Root / jailbreak detection implemented in Dart.
+    metadata:
+      kind: protection
+      provides: root-detection
+    pattern-either:
+      - pattern: FlutterJailbreakDetection.jailbroken
+      - pattern: FlutterJailbreakDetection.developerMode
+      - pattern: SafeDevice.isJailBroken
+      - pattern: SafeDevice.isSafeDevice
+      - pattern: JailbreakRootDetection.instance.isJailBroken
+      - pattern: JailbreakRootDetection.instance.isNotTrust
+      - pattern: RootCheckerPlus.isRootChecker()
+      - pattern: RootJailbreakSniffer.checkForIssues()
+      - pattern: Talsec.instance.start(...)
+      - pattern: TalsecConfig(...)
+
+  - id: zazil.dart.protection.device-integrity
+    languages: [dart]
+    severity: INFO
+    message: Device / app integrity attestation requested from Dart.
+    metadata:
+      kind: protection
+      provides: device-integrity
+    pattern-either:
+      - pattern: Talsec.instance.start(...)
+      - pattern: AppDeviceIntegrity(...)
+      - pattern: $X.requestIntegrityToken(...)
+      - pattern: FirebaseAppCheck.instance.activate(...)

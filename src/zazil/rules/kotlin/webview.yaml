@@ -1,0 +1,33 @@
+# Zazil rules for Kotlin Multiplatform: WebView (MASVS-PLATFORM), for WKWebView
+# configured from iosMain (Android WebView settings in Kotlin are mobsfscan's).
+rules:
+  - id: zazil.kotlin.wkwebview-file-access
+    languages: [kotlin]
+    severity: ERROR
+    message: >-
+      WKWebView is allowed to read files from file:// URLs (private
+      allowFileAccessFromFileURLs / allowUniversalAccessFromFileURLs keys). A page or
+      script injected into the WebView can then read the app's files.
+    metadata:
+      title: WebView allows file access from file URLs
+      severity: high
+      cwe: [CWE-200, CWE-749]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {ios: [MASTG-TEST-0335]}
+      platform: ios
+      references:
+        - https://mas.owasp.org/MASTG/tests/ios/MASVS-PLATFORM/MASTG-TEST-0335/
+      fix: >-
+        Remove the setting and load bundled pages with loadFileURL(url, allowingReadAccessToURL =
+        folder) limited to the folder that holds them.
+      fix-example: |
+        // Before (iosMain)
+        config.preferences.setValue(true, forKey = "allowFileAccessFromFileURLs")
+
+        // After (iosMain)
+        webView.loadFileURL(pageUrl, allowingReadAccessToURL = pageUrl.URLByDeletingLastPathComponent!!)
+    pattern-either:
+      - pattern: $P.setValue(true, forKey = "allowFileAccessFromFileURLs")
+      - pattern: $P.setValue(true, forKey = "allowUniversalAccessFromFileURLs")
+      - pattern: $P.setValue(true, "allowFileAccessFromFileURLs")
+      - pattern: $P.setValue(true, "allowUniversalAccessFromFileURLs")

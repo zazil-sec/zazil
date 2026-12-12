@@ -1,0 +1,68 @@
+# Zazil rules for C# (.NET MAUI, Xamarin): logging (MASVS-STORAGE-2).
+rules:
+  - id: zazil.csharp.sensitive-data-logged
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      A secret (password, token, key...) is written to the log. Console output goes to
+      logcat on Android and to the system log on iOS in release builds too, and
+      ILogger providers may ship it to files or services.
+    metadata:
+      title: Sensitive data written to logs
+      severity: medium
+      cwe: [CWE-532]
+      masvs: [MASVS-STORAGE-2]
+      mastg: {android: [MASTG-TEST-0231], ios: [MASTG-TEST-0297]}
+      references:
+        - https://learn.microsoft.com/dotnet/core/extensions/logging
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/
+      fix: >-
+        Do not log secrets. Mask the value or log only that it exists; for debug-only
+        output use System.Diagnostics.Debug, which the compiler removes from Release
+        builds.
+      fix-example: |
+        // Before
+        Console.WriteLine($"Login ok, token: {token}");
+
+        // After
+        Debug.WriteLine($"Login ok, token: {token[..4]}...");   // removed from Release builds
+    # Taint mode: a variable whose name looks secret flows into a log call.
+    # System.Diagnostics.Debug is [Conditional("DEBUG")]: not a sink.
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern: $X
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i)^(?:[\w]+\.)*_?\w*(password|passwd|pwd|token|secret|api_?key|private_?key|credential|jwt|bearer|otp|cvv|card_?number|mnemonic|seed_?phrase)\w*$
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i)^(?!.*(entry|field|label|hint|visible|secure\w*|length|count|type|expir\w*|policy|error|placeholder|style|valid|changed|isnullorempty|cancellation\w*)$)
+    pattern-sanitizers:
+      - pattern: $S.Length
+      - pattern: $S.Substring(...)
+      - pattern: string.IsNullOrEmpty($S)
+      - pattern: $S == null
+      - pattern: $S != null
+      - pattern: $S is null
+      - pattern: Mask(...)
+    pattern-sinks:
+      - pattern-either:
+          - pattern: Console.WriteLine(...)
+          - pattern: Console.Write(...)
+          - pattern: Trace.WriteLine(...)
+          - pattern: Trace.TraceInformation(...)
+          - pattern: Trace.TraceWarning(...)
+          - pattern: Trace.TraceError(...)
+          - pattern: Log.Debug(...)
+          - pattern: Log.Info(...)
+          - pattern: Log.Verbose(...)
+          - pattern: Log.Warn(...)
+          - pattern: Log.Error(...)
+          - pattern: Android.Util.Log.Debug(...)
+          - pattern: Android.Util.Log.Info(...)
+          - patterns:
+              - pattern: $L.$M(...)
+              - metavariable-regex:
+                  metavariable: $M
+                  regex: ^Log(Trace|Debug|Information|Warning|Error|Critical)$

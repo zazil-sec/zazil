@@ -1,0 +1,22 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 24,
+  "EndLine": 24,
+  "StartColumn": 30,
+  "EndColumn": 59,
+  "Match": "apiKey: \"REDACTED\"",
+  "Secret": "REDACTED",
+  "File": "DVIA-v2/DVIA-v2/AppDelegate.swift",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 3.7841837,
+  "Author": "",
+  "Email": "",
+  "Date": "",
+  "Message": "",
+  "Tags": [],
+  "Fingerprint": "DVIA-v2/DVIA-v2/AppDelegate.swift:generic-api-key:24"
+ }
+]

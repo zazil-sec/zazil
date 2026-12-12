@@ -1,0 +1,70 @@
+# Zazil "protection present" rules for C# (.NET MAUI, Xamarin).
+#
+# These are not findings. mobsfscan reports missing protections (no certificate
+# pinning, no root detection, no FLAG_SECURE...) by looking at Java/Kotlin/Swift
+# code only; a MAUI or Xamarin app sets them up in C#. When one of these rules
+# matches, Zazil drops the matching mobsfscan "missing" finding and records where
+# the protection was found (metadata.provides names the protection).
+rules:
+  - id: zazil.csharp.protection.certificate-pinning
+    languages: [csharp]
+    severity: INFO
+    message: Certificate or public key pinning in a certificate validation callback.
+    metadata:
+      kind: protection
+      provides: certificate-pinning
+    patterns:
+      - pattern-either:
+          - pattern: $C.GetPublicKeyString()
+          - pattern: $C.GetPublicKey()
+          - pattern: $C.GetCertHashString(...)
+          - pattern: $C.GetCertHash(...)
+          - pattern: $C.Thumbprint
+          - pattern: $C.PublicKey.ExportSubjectPublicKeyInfo()
+      - pattern-either:
+          - pattern-inside: $H.ServerCertificateCustomValidationCallback = $F
+          - pattern-inside: 'new $T { ..., ServerCertificateCustomValidationCallback = $F, ... }'
+          - pattern-inside: |
+              bool $M(..., X509Certificate2 $CERT, ...) { ... }
+          - pattern-inside: |
+              bool $M(..., X509Certificate2? $CERT, ...) { ... }
+          - pattern-inside: |
+              bool $M(..., X509Certificate $CERT, ...) { ... }
+
+  - id: zazil.csharp.protection.screenshot-prevention
+    languages: [csharp]
+    severity: INFO
+    message: Screenshot / screen recording protection set from C#.
+    metadata:
+      kind: protection
+      provides: screenshot-prevention
+    pattern-either:
+      - pattern: $W.SetFlags(WindowManagerFlags.Secure, WindowManagerFlags.Secure)
+      - pattern: $W.AddFlags(WindowManagerFlags.Secure)
+      - pattern: $S.ActivateScreenSecurityProtection(...)
+
+  - id: zazil.csharp.protection.root-detection
+    languages: [csharp]
+    severity: INFO
+    message: Root / jailbreak detection in C#.
+    metadata:
+      kind: protection
+      provides: root-detection
+    pattern-either:
+      - pattern: new RootBeer(...)
+      - pattern: $F.FileExists("/Applications/Cydia.app")
+      - pattern: File.Exists("/Applications/Cydia.app")
+      - pattern: File.Exists("/system/xbin/su")
+      - pattern: File.Exists("/system/bin/su")
+
+  - id: zazil.csharp.protection.device-integrity
+    languages: [csharp]
+    severity: INFO
+    message: Play Integrity / App Attest check in C#.
+    metadata:
+      kind: protection
+      provides: device-integrity
+    pattern-either:
+      - pattern: IntegrityManagerFactory.Create(...)
+      - pattern: IntegrityManagerFactory.CreateStandard(...)
+      - pattern: DCAppAttestService.SharedService

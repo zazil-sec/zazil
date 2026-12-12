@@ -1,0 +1,131 @@
+# Zazil rules for JavaScript / TypeScript: logging (MASVS-STORAGE-2).
+rules:
+  - id: zazil.js.sensitive-data-logged
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A secret (password, token, key...) is written to the log. React Native sends
+      console output to logcat and the iOS system log in release builds too, where adb,
+      crash reporters and other tools can read it.
+    metadata:
+      title: Sensitive data written to logs
+      severity: medium
+      cwe: [CWE-532]
+      masvs: [MASVS-STORAGE-2]
+      mastg: {android: [MASTG-TEST-0231], ios: [MASTG-TEST-0297]}
+      references:
+        - https://reactnative.dev/docs/performance#using-consolelog-statements
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/
+      fix: >-
+        Do not log secrets. If the log line is needed for debugging, guard it with
+        __DEV__ and mask the value; strip console calls from release bundles with
+        babel-plugin-transform-remove-console.
+      fix-example: |
+        // Before
+        console.log('Login ok, token:', token);
+
+        // After
+        if (__DEV__) console.log('Login ok, token:', token.slice(0, 4) + '...');
+
+        // babel.config.js
+        env: { production: { plugins: ['transform-remove-console'] } }
+    # Taint mode: a variable whose name looks secret flows (directly, through a
+    # template string or a helper's return value) into a console call.
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern: $X
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i)^(?:[\w]+\.)*_?\w*(password|passwd|pwd|token|secret|api_?key|private_?key|credential|jwt|bearer|otp|cvv|card_?number|mnemonic|seed_?phrase)\w*$
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i)^(?!.*(controller|field|label|hint|visible|secure\w*|length|type|expir\w*|policy|error|ref|input|key\w*name|placeholder|style|count|loading|valid|changed|set\w*)$)
+    pattern-sanitizers:
+      - pattern: $S.slice(...)
+      - pattern: $S.substring(...)
+      - pattern: mask(...)
+      - pattern: $S.length
+      - pattern: '!$S'
+      - pattern: '!!$S'
+      - pattern: Boolean($S)
+      - pattern: $S == null
+      - pattern: $S != null
+      - pattern: typeof $S
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: console.log(..., $MSG, ...)
+              - pattern: console.info(..., $MSG, ...)
+              - pattern: console.debug(..., $MSG, ...)
+              - pattern: console.warn(..., $MSG, ...)
+              - pattern: console.error(..., $MSG, ...)
+              - pattern: console.trace(..., $MSG, ...)
+          - focus-metavariable: $MSG
+          - pattern-not-inside: |
+              if (__DEV__) { ... }
+          - pattern-not-inside: |
+              if (__DEV__) $S;
+          - pattern-not-inside: __DEV__ && $S
+          - pattern-not-inside: |
+              if (process.env.NODE_ENV !== "production") { ... }
+          - pattern-not-inside: |
+              if (!environment.production) { ... }
+
+  - id: zazil.js.http-logger-in-release
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      A request/state logger (redux-logger, axios-logger) is installed outside of
+      __DEV__. In release builds it writes request headers (including Authorization),
+      bodies or the whole app state to the device log.
+    metadata:
+      title: HTTP or state logger not restricted to debug builds
+      severity: low
+      cwe: [CWE-532]
+      masvs: [MASVS-STORAGE-2]
+      mastg: {android: [MASTG-TEST-0231], ios: [MASTG-TEST-0297]}
+      references:
+        - https://github.com/LogRocket/redux-logger
+        - https://github.com/hg-pyun/axios-logger
+      fix: >-
+        Add the logger only in development builds.
+      fix-example: |
+        // Before
+        const store = createStore(reducer, applyMiddleware(thunk, createLogger()));
+
+        // After
+        const middleware = [thunk];
+        if (__DEV__) middleware.push(createLogger());
+        const store = createStore(reducer, applyMiddleware(...middleware));
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      import { createLogger } from "redux-logger";
+                      ...
+                  - pattern-inside: |
+                      import $RL from "redux-logger";
+                      ...
+                  - pattern-inside: |
+                      const { createLogger } = require("redux-logger");
+                      ...
+              - pattern: createLogger(...)
+          - pattern: $AX.interceptors.request.use(AxiosLogger.requestLogger, ...)
+          - pattern: $AX.interceptors.response.use(AxiosLogger.responseLogger, ...)
+          - patterns:
+              - pattern-inside: |
+                  import $L from "redux-logger";
+                  ...
+              - pattern: applyMiddleware(..., $L, ...)
+      - pattern-not-inside: |
+          if (__DEV__) { ... }
+      - pattern-not-inside: |
+          if (__DEV__) $S;
+      - pattern-not-inside: "__DEV__ ? $A : $B"
+      - pattern-not-inside: __DEV__ && $S
+      - pattern-not-inside: |
+          if (process.env.NODE_ENV !== "production") { ... }
+      - pattern-not-inside: "process.env.NODE_ENV !== \"production\" ? $A : $B"
+      - pattern-not-inside: "process.env.NODE_ENV === \"development\" ? $A : $B"

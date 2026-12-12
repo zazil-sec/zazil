@@ -1,0 +1,212 @@
+# Zazil rules for JavaScript / TypeScript: WebViews (MASVS-PLATFORM-2).
+# Covers react-native-webview; Capacitor and Cordova WebView settings are in hybrid/.
+rules:
+  - id: zazil.js.webview-file-access
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      The WebView lets file:// pages read other local files (or any origin). A single
+      injected page can then read the app's private files.
+    metadata:
+      title: WebView allows file access from file URLs
+      severity: high
+      cwe: [CWE-200, CWE-749]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {android: [MASTG-TEST-0252], ios: [MASTG-TEST-0335]}
+      references:
+        - https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#allowfileaccessfromfileurls
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0252/
+      fix: >-
+        Remove allowFileAccessFromFileURLs and allowUniversalAccessFromFileURLs (both
+        default to false). Bundle local pages as assets and load them with
+        source={{ uri: 'file:///android_asset/...' }} or a require()d HTML file instead.
+      fix-example: |
+        // Before
+        <WebView source={{ uri: fileUri }} allowFileAccess allowFileAccessFromFileURLs allowUniversalAccessFromFileURLs />
+
+        // After
+        <WebView source={{ uri: fileUri }} allowFileAccess originWhitelist={['file://']} />
+    pattern-either:
+      - pattern: <$W allowFileAccessFromFileURLs />
+      - pattern: <$W allowFileAccessFromFileURLs={true} />
+      - pattern: <$W allowUniversalAccessFromFileURLs />
+      - pattern: <$W allowUniversalAccessFromFileURLs={true} />
+
+  - id: zazil.js.webview-origin-wildcard
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      originWhitelist allows every origin, so the WebView follows any link or redirect
+      (including other schemes such as intent: or file:) instead of handing it to the
+      system browser.
+    metadata:
+      title: WebView allows navigation to any origin
+      severity: low
+      cwe: [CWE-942]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {ios: [MASTG-TEST-0332]}
+      references:
+        - https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#originwhitelist
+      fix: >-
+        List only the origins the app needs, and open everything else in the system
+        browser from onShouldStartLoadWithRequest.
+      fix-example: |
+        // Before
+        <WebView source={{ uri }} originWhitelist={['*']} />
+
+        // After
+        <WebView
+          source={{ uri }}
+          originWhitelist={['https://app.example.com']}
+          onShouldStartLoadWithRequest={(req) => {
+            if (req.url.startsWith('https://app.example.com/')) return true;
+            Linking.openURL(req.url);
+            return false;
+          }}
+        />
+    pattern-either:
+      - pattern: <$W originWhitelist={["*"]} />
+      - pattern: <$W originWhitelist={["http://*", ...]} />
+      - pattern: <$W originWhitelist={["https://*", "http://*"]} />
+
+  - id: zazil.js.webview-mixed-content
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      mixedContentMode="always" lets an HTTPS page load scripts and other content over
+      cleartext HTTP, which a network attacker can replace.
+    metadata:
+      title: WebView allows mixed (HTTP in HTTPS) content
+      severity: medium
+      platform: android
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0237]}
+      references:
+        - https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#mixedcontentmode
+      fix: >-
+        Remove the prop (the default is "never") and serve every resource over HTTPS.
+      fix-example: |
+        // Before
+        <WebView source={{ uri }} mixedContentMode="always" />
+
+        // After
+        <WebView source={{ uri }} />
+    pattern-either:
+      - pattern: <$W mixedContentMode="always" />
+      - pattern: <$W mixedContentMode={"always"} />
+
+  - id: zazil.js.webview-debugging-enabled
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      WebView debugging is on outside of __DEV__: anyone with the device (or adb / Safari
+      Web Inspector) can inspect the page, read its storage and run JavaScript in it.
+    metadata:
+      title: WebView debugging enabled in release builds
+      severity: medium
+      cwe: [CWE-489]
+      masvs: [MASVS-RESILIENCE-4]
+      mastg: {android: [MASTG-TEST-0227]}
+      references:
+        - https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#webviewdebuggingenabled
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-RESILIENCE/MASTG-TEST-0227/
+      fix: >-
+        Enable it only in development builds.
+      fix-example: |
+        // Before
+        <WebView source={{ uri }} webviewDebuggingEnabled />
+
+        // After
+        <WebView source={{ uri }} webviewDebuggingEnabled={__DEV__} />
+    pattern-either:
+      - pattern: <$W webviewDebuggingEnabled />
+      - pattern: <$W webviewDebuggingEnabled={true} />
+      - pattern: <$W inspectable={true} />
+      - pattern: <$W inspectable />
+      - patterns:
+          - pattern: $X.setWebContentsDebuggingEnabled(true)
+          - pattern-not-inside: |
+              if (__DEV__) { ... }
+
+  - id: zazil.js.webview-javascript-bridge
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      The WebView's onMessage handler is a bridge from the page to the app. Any content
+      loaded in this WebView (including injected scripts or a redirect to another site)
+      can send it messages.
+    metadata:
+      title: Native bridge exposed to WebView JavaScript
+      severity: low
+      cwe: [CWE-749]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {android: [MASTG-TEST-0334], ios: [MASTG-TEST-0376]}
+      references:
+        - https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#onmessage
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0334/
+      fix: >-
+        Load only trusted HTTPS content in WebViews with a bridge, restrict navigation
+        with originWhitelist and onShouldStartLoadWithRequest, and validate every message
+        in the handler: check event.nativeEvent.url and parse the payload strictly.
+      fix-example: |
+        <WebView
+          source={{ uri: 'https://app.example.com' }}
+          originWhitelist={['https://app.example.com']}
+          onMessage={(event) => {
+            if (!event.nativeEvent.url.startsWith('https://app.example.com/')) return;
+            let data;
+            try { data = JSON.parse(event.nativeEvent.data); } catch { return; }
+            if (typeof data?.action !== 'string') return;
+            handleAction(data.action);
+          }}
+        />
+    pattern: <$W onMessage={$H} />
+
+  - id: zazil.js.webview-load-html-interpolated
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The WebView renders HTML built from interpolated values. If any of them comes from
+      the user, a server or a deep link, it can inject script into the page (and reach
+      the native bridge).
+    metadata:
+      title: WebView loads HTML built from interpolated values
+      severity: medium
+      cwe: [CWE-79]
+      masvs: [MASVS-PLATFORM-2, MASVS-CODE-4]
+      mastg: {ios: [MASTG-TEST-0332]}
+      references:
+        - https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#source
+      fix: >-
+        Escape every value before putting it in the HTML, or keep the page static and
+        pass the data with postMessage / injectedJavaScriptObject, reading it with
+        textContent instead of innerHTML.
+      fix-example: |
+        // Before
+        <WebView source={{ html: `<h1>Hello ${name}</h1>` }} />
+
+        // After
+        const escape = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+        <WebView source={{ html: `<h1>Hello ${escape(name)}</h1>` }} />
+    patterns:
+      - pattern-either:
+          - pattern: '<$W source={{html: `...${$X}...`, ...}} />'
+          - pattern: '<$W source={{..., html: `...${$X}...`, ...}} />'
+          - pattern: '<$W source={{html: "..." + $X + "...", ...}} />'
+          - pattern: '<$W source={{html: "..." + $X, ...}} />'
+          - pattern: $REF.injectJavaScript(`...${$X}...`)
+      # Not an escaped, serialized or constant value. Opengrep 2.1 binds $X inside
+      # nested calls (escape(name) gives name) and ignores a metavariable-pattern of
+      # negations only, so the safe forms are excluded as whole matches too.
+      - pattern-not: '<$W source={{..., html: `...${escape(...)}...`, ...}} />'
+      - pattern-not: $REF.injectJavaScript(`...${escape(...)}...`)
+      - pattern-not: '<$W source={{..., html: `...${escapeHtml(...)}...`, ...}} />'
+      - pattern-not: $REF.injectJavaScript(`...${escapeHtml(...)}...`)
+      - pattern-not: '<$W source={{..., html: `...${JSON.stringify(...)}...`, ...}} />'
+      - pattern-not: $REF.injectJavaScript(`...${JSON.stringify(...)}...`)
+      - pattern-not: '<$W source={{..., html: `...${encodeURIComponent(...)}...`, ...}} />'
+      - pattern-not: $REF.injectJavaScript(`...${encodeURIComponent(...)}...`)
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?!(escape|escapeHtml|JSON\.stringify|encodeURIComponent)\(|["'][^"']*["']$|.*\.toFixed\()

@@ -1,0 +1,3188 @@
+{
+  "version": "1.189.0",
+  "results": [
+    {
+      "check_id": "zazil.zazil.hybrid.capacitor-remote-server-url",
+      "path": "hybrid/capacitor/capacitor.config.ts",
+      "start": {
+        "line": 9,
+        "col": 5,
+        "offset": 239
+      },
+      "end": {
+        "line": 9,
+        "col": 18,
+        "offset": 252
+      },
+      "extra": {
+        "message": "server.url points to a remote http:// address: the app loads its whole web code (with access to every native plugin) over cleartext HTTP instead of from the bundled files.",
+        "metadata": {
+          "title": "Capacitor app loads its web code from a cleartext URL",
+          "severity": "high",
+          "cwe": [
+            "CWE-319",
+            "CWE-829"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1",
+            "MASVS-CODE-4"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0237"
+            ]
+          },
+          "references": [
+            "https://capacitorjs.com/docs/config",
+            "https://capacitorjs.com/docs/guides/live-reload"
+          ],
+          "fix": "Remove server.url from the release config so the app serves its bundled webDir. Use it only for live reload during development.",
+          "fix-example": "// Before\nserver: { url: 'http://app.example.com', cleartext: true },\n\n// After: no server.url in the release config\nwebDir: 'www',\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.capacitor-cleartext",
+      "path": "hybrid/capacitor/capacitor.config.ts",
+      "start": {
+        "line": 11,
+        "col": 5,
+        "offset": 328
+      },
+      "end": {
+        "line": 11,
+        "col": 20,
+        "offset": 343
+      },
+      "extra": {
+        "message": "server.cleartext is true: the Android app may send and receive data over plain HTTP, which anyone on the network can read or change.",
+        "metadata": {
+          "title": "Capacitor allows cleartext HTTP traffic",
+          "severity": "medium",
+          "platform": "android",
+          "cwe": [
+            "CWE-319"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0237"
+            ]
+          },
+          "references": [
+            "https://capacitorjs.com/docs/config",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0237/"
+          ],
+          "fix": "Remove server.cleartext (it is meant for live reload against a local dev server) and serve every endpoint over HTTPS. If live reload needs it, set it only in a development config.",
+          "fix-example": "// Before (capacitor.config.ts)\nserver: { url: 'http://192.168.1.20:8100', cleartext: true },\n\n// After: no server block in the release config\nconst config: CapacitorConfig = { appId: 'com.example.app', appName: 'App', webDir: 'www' };\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.capacitor-allow-navigation-wildcard",
+      "path": "hybrid/capacitor/capacitor.config.ts",
+      "start": {
+        "line": 13,
+        "col": 5,
+        "offset": 413
+      },
+      "end": {
+        "line": 13,
+        "col": 26,
+        "offset": 434
+      },
+      "extra": {
+        "message": "server.allowNavigation lets the WebView navigate to any host (\"*\"). A link or redirect can then load a foreign site inside the app, where it can call native plugins through the Capacitor bridge.",
+        "metadata": {
+          "title": "Capacitor WebView may navigate to any host",
+          "severity": "medium",
+          "cwe": [
+            "CWE-942"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0252"
+            ],
+            "ios": [
+              "MASTG-TEST-0332"
+            ]
+          },
+          "references": [
+            "https://capacitorjs.com/docs/config"
+          ],
+          "fix": "List only the hosts the app must open inside the WebView; open everything else in the system browser (@capacitor/browser).",
+          "fix-example": "// Before\nserver: { allowNavigation: ['*'] },\n\n// After\nserver: { allowNavigation: ['auth.example.com'] },\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.capacitor-mixed-content",
+      "path": "hybrid/capacitor/capacitor.config.ts",
+      "start": {
+        "line": 17,
+        "col": 5,
+        "offset": 511
+      },
+      "end": {
+        "line": 17,
+        "col": 28,
+        "offset": 534
+      },
+      "extra": {
+        "message": "android.allowMixedContent is true: HTTPS pages in the WebView may load scripts and other content over cleartext HTTP, which a network attacker can replace.",
+        "metadata": {
+          "title": "Capacitor WebView allows mixed (HTTP in HTTPS) content",
+          "severity": "medium",
+          "platform": "android",
+          "cwe": [
+            "CWE-319"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0237"
+            ]
+          },
+          "references": [
+            "https://capacitorjs.com/docs/config"
+          ],
+          "fix": "Remove allowMixedContent and load every resource over HTTPS.",
+          "fix-example": "// Before\nandroid: { allowMixedContent: true },\n\n// After\nandroid: {},\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.capacitor-webview-debugging",
+      "path": "hybrid/capacitor/capacitor.config.ts",
+      "start": {
+        "line": 19,
+        "col": 5,
+        "offset": 596
+      },
+      "end": {
+        "line": 19,
+        "col": 38,
+        "offset": 629
+      },
+      "extra": {
+        "message": "webContentsDebuggingEnabled is true: the WebView can be inspected with Chrome or Safari developer tools in release builds, exposing its storage and letting anyone run JavaScript (and native plugins) in the app.",
+        "metadata": {
+          "title": "Capacitor WebView debugging enabled",
+          "severity": "medium",
+          "cwe": [
+            "CWE-489"
+          ],
+          "masvs": [
+            "MASVS-RESILIENCE-4"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0227"
+            ]
+          },
+          "references": [
+            "https://capacitorjs.com/docs/config",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-RESILIENCE/MASTG-TEST-0227/"
+          ],
+          "fix": "Remove the setting: Capacitor enables WebView debugging in debug builds only by default.",
+          "fix-example": "// Before\nandroid: { webContentsDebuggingEnabled: true },\n\n// After\nandroid: {},\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.cordova-access-origin-wildcard",
+      "path": "hybrid/cordova/config.xml",
+      "start": {
+        "line": 6,
+        "col": 5,
+        "offset": 315
+      },
+      "end": {
+        "line": 6,
+        "col": 23,
+        "offset": 333
+      },
+      "extra": {
+        "message": "<access origin=\"*\"> lets the app's JavaScript make requests to any server, so injected script can send the app's data anywhere.",
+        "metadata": {
+          "title": "Cordova network access allowed to any origin",
+          "severity": "medium",
+          "cwe": [
+            "CWE-942"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2",
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0252"
+            ],
+            "ios": [
+              "MASTG-TEST-0332"
+            ]
+          },
+          "references": [
+            "https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/index.html"
+          ],
+          "fix": "Replace the wildcard with the HTTPS origins the app talks to.",
+          "fix-example": "<!-- Before -->\n<access origin=\"*\" />\n\n<!-- After -->\n<access origin=\"https://api.example.com\" />\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.cordova-allow-navigation-wildcard",
+      "path": "hybrid/cordova/config.xml",
+      "start": {
+        "line": 10,
+        "col": 5,
+        "offset": 518
+      },
+      "end": {
+        "line": 10,
+        "col": 31,
+        "offset": 544
+      },
+      "extra": {
+        "message": "<allow-navigation> accepts any URL: a link or redirect can load a foreign site inside the app's WebView, where it can call every installed Cordova plugin.",
+        "metadata": {
+          "title": "Cordova WebView may navigate to any URL",
+          "severity": "high",
+          "cwe": [
+            "CWE-942"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0252"
+            ],
+            "ios": [
+              "MASTG-TEST-0332"
+            ]
+          },
+          "references": [
+            "https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/index.html"
+          ],
+          "fix": "Allow navigation only to the app's own HTTPS pages; open other links with <allow-intent> (system browser) or the InAppBrowser.",
+          "fix-example": "<!-- Before -->\n<allow-navigation href=\"*\" />\n\n<!-- After -->\n<allow-navigation href=\"https://app.example.com/*\" />\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.cordova-insecure-file-mode",
+      "path": "hybrid/cordova/config.xml",
+      "start": {
+        "line": 16,
+        "col": 9,
+        "offset": 812
+      },
+      "end": {
+        "line": 16,
+        "col": 71,
+        "offset": 874
+      },
+      "extra": {
+        "message": "AndroidInsecureFileModeEnabled serves the app from file:// again, which lets any page loaded in the WebView read local files and weakens the same-origin policy.",
+        "metadata": {
+          "title": "Cordova serves the app from file:// (insecure file mode)",
+          "severity": "medium",
+          "platform": "android",
+          "cwe": [
+            "CWE-200",
+            "CWE-749"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0252"
+            ]
+          },
+          "references": [
+            "https://cordova.apache.org/announcements/2021/07/20/cordova-android-10.0.0.html"
+          ],
+          "fix": "Remove the preference so cordova-android serves the app from https://localhost (WebViewAssetLoader).",
+          "fix-example": "<!-- Remove -->\n<preference name=\"AndroidInsecureFileModeEnabled\" value=\"true\" />\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.cordova-cleartext-traffic",
+      "path": "hybrid/cordova/config.xml",
+      "start": {
+        "line": 19,
+        "col": 26,
+        "offset": 1077
+      },
+      "end": {
+        "line": 19,
+        "col": 61,
+        "offset": 1112
+      },
+      "extra": {
+        "message": "config.xml turns on android:usesCleartextTraffic, so the app may send data over plain HTTP.",
+        "metadata": {
+          "title": "Cordova app allows cleartext HTTP traffic",
+          "severity": "medium",
+          "platform": "android",
+          "cwe": [
+            "CWE-319"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0237"
+            ]
+          },
+          "references": [
+            "https://cordova.apache.org/docs/en/latest/config_ref/index.html#edit-config"
+          ],
+          "fix": "Remove the edit-config that sets usesCleartextTraffic and use HTTPS everywhere.",
+          "fix-example": "<!-- Remove -->\n<edit-config file=\"app/src/main/AndroidManifest.xml\" mode=\"merge\" target=\"/manifest/application\">\n    <application android:usesCleartextTraffic=\"true\" />\n</edit-config>\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.weak-content-security-policy",
+      "path": "hybrid/cordova/www/index.html",
+      "start": {
+        "line": 5,
+        "col": 11,
+        "offset": 103
+      },
+      "end": {
+        "line": 5,
+        "col": 71,
+        "offset": 163
+      },
+      "extra": {
+        "message": "The page's Content-Security-Policy allows 'unsafe-eval' or loading scripts from any host. In a hybrid app that turns any injection into code that runs with access to every native plugin.",
+        "metadata": {
+          "title": "Weak Content-Security-Policy in a hybrid app page",
+          "severity": "medium",
+          "cwe": [
+            "CWE-693",
+            "CWE-79"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2",
+            "MASVS-CODE-4"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0332"
+            ]
+          },
+          "references": [
+            "https://cordova.apache.org/docs/en/latest/guide/appdev/security/index.html#content-security-policy",
+            "https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP"
+          ],
+          "fix": "Remove 'unsafe-eval' and wildcards from default-src and script-src; list the hosts the app needs instead.",
+          "fix-example": "<!-- Before -->\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src * 'unsafe-inline' 'unsafe-eval'\">\n\n<!-- After -->\n<meta http-equiv=\"Content-Security-Policy\"\n      content=\"default-src 'self'; script-src 'self'; connect-src 'self' https://api.example.com; img-src 'self' data:\">\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.expo-allow-backup",
+      "path": "hybrid/expo/app.config.js",
+      "start": {
+        "line": 7,
+        "col": 5,
+        "offset": 214
+      },
+      "end": {
+        "line": 7,
+        "col": 22,
+        "offset": 231
+      },
+      "extra": {
+        "message": "android.allowBackup is true: the app's files (AsyncStorage, databases, caches) are copied to cloud backups and can be extracted with adb on debuggable devices.",
+        "metadata": {
+          "title": "Expo config allows Android backups of app data",
+          "severity": "low",
+          "platform": "android",
+          "cwe": [
+            "CWE-530"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0216"
+            ]
+          },
+          "references": [
+            "https://docs.expo.dev/versions/latest/config/app/#allowbackup",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0216/"
+          ],
+          "fix": "Set allowBackup to false, or keep it and make sure no secret is stored outside the Keystore.",
+          "fix-example": "// Before (app.json)\n\"android\": { \"allowBackup\": true }\n\n// After\n\"android\": { \"allowBackup\": false }\n"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.expo-ats-arbitrary-loads",
+      "path": "hybrid/expo/app.config.js",
+      "start": {
+        "line": 13,
+        "col": 33,
+        "offset": 393
+      },
+      "end": {
+        "line": 13,
+        "col": 61,
+        "offset": 421
+      },
+      "extra": {
+        "message": "ios.infoPlist turns App Transport Security off (NSAllowsArbitraryLoads), so the iOS app may use plain HTTP.",
+        "metadata": {
+          "title": "Expo config disables App Transport Security",
+          "severity": "medium",
+          "platform": "ios",
+          "cwe": [
+            "CWE-319"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0322"
+            ]
+          },
+          "references": [
+            "https://docs.expo.dev/versions/latest/config/app/#infoplist",
+            "https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity"
+          ],
+          "fix": "Remove NSAllowsArbitraryLoads. If one host really has no HTTPS, add an exception for that host only (NSExceptionDomains).",
+          "fix-example": "// Before (app.json)\n\"ios\": { \"infoPlist\": { \"NSAppTransportSecurity\": { \"NSAllowsArbitraryLoads\": true } } }\n\n// After\n\"ios\": { \"infoPlist\": {} }\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.hybrid.expo-cleartext-traffic",
+      "path": "hybrid/expo/app.config.js",
+      "start": {
+        "line": 18,
+        "col": 44,
+        "offset": 544
+      },
+      "end": {
+        "line": 18,
+        "col": 70,
+        "offset": 570
+      },
+      "extra": {
+        "message": "usesCleartextTraffic is true (expo-build-properties): the Android app may send and receive data over plain HTTP.",
+        "metadata": {
+          "title": "Expo config allows cleartext HTTP traffic",
+          "severity": "medium",
+          "platform": "android",
+          "cwe": [
+            "CWE-319"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0237"
+            ]
+          },
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/build-properties/",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0237/"
+          ],
+          "fix": "Remove usesCleartextTraffic and use HTTPS for every endpoint.",
+          "fix-example": "// Before (app.json)\n[\"expo-build-properties\", { \"android\": { \"usesCleartextTraffic\": true } }]\n\n// After\n[\"expo-build-properties\", { \"android\": {} }]\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.hardcoded-crypto-key",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 10,
+        "col": 13,
+        "offset": 368
+      },
+      "end": {
+        "line": 10,
+        "col": 62,
+        "offset": 417
+      },
+      "extra": {
+        "message": "The encryption key (or passphrase) is a constant in the code. JavaScript bundles are easy to extract from an APK or IPA, so anyone can decrypt what this key protects.",
+        "metadata": {
+          "title": "Hardcoded encryption key",
+          "severity": "high",
+          "cwe": [
+            "CWE-321",
+            "CWE-798"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0212"
+            ],
+            "ios": [
+              "MASTG-TEST-0213"
+            ]
+          },
+          "references": [
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0212/",
+            "https://github.com/oblador/react-native-keychain"
+          ],
+          "fix": "Generate a random key on the device the first time it is needed and keep it in the Keychain / Keystore (react-native-keychain, expo-secure-store or a secure storage plugin). If the data must be shared with a server, use a key the server sends after the user signs in, never one shipped in the bundle.",
+          "fix-example": "// Before\nconst cipher = CryptoJS.AES.encrypt(data, 'my-super-secret-key');\n\n// After (expo-crypto + expo-secure-store)\nlet key = await SecureStore.getItemAsync('enc_key');\nif (!key) {\n  key = Buffer.from(Crypto.getRandomBytes(32)).toString('hex');\n  await SecureStore.setItemAsync('enc_key', key);\n}\nconst cipher = CryptoJS.AES.encrypt(data, CryptoJS.enc.Hex.parse(key), { iv: CryptoJS.lib.WordArray.random(16) });\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.hardcoded-crypto-key",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 12,
+        "col": 13,
+        "offset": 474
+      },
+      "end": {
+        "line": 12,
+        "col": 47,
+        "offset": 508
+      },
+      "extra": {
+        "message": "The encryption key (or passphrase) is a constant in the code. JavaScript bundles are easy to extract from an APK or IPA, so anyone can decrypt what this key protects.",
+        "metadata": {
+          "title": "Hardcoded encryption key",
+          "severity": "high",
+          "cwe": [
+            "CWE-321",
+            "CWE-798"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0212"
+            ],
+            "ios": [
+              "MASTG-TEST-0213"
+            ]
+          },
+          "references": [
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0212/",
+            "https://github.com/oblador/react-native-keychain"
+          ],
+          "fix": "Generate a random key on the device the first time it is needed and keep it in the Keychain / Keystore (react-native-keychain, expo-secure-store or a secure storage plugin). If the data must be shared with a server, use a key the server sends after the user signs in, never one shipped in the bundle.",
+          "fix-example": "// Before\nconst cipher = CryptoJS.AES.encrypt(data, 'my-super-secret-key');\n\n// After (expo-crypto + expo-secure-store)\nlet key = await SecureStore.getItemAsync('enc_key');\nif (!key) {\n  key = Buffer.from(Crypto.getRandomBytes(32)).toString('hex');\n  await SecureStore.setItemAsync('enc_key', key);\n}\nconst cipher = CryptoJS.AES.encrypt(data, CryptoJS.enc.Hex.parse(key), { iv: CryptoJS.lib.WordArray.random(16) });\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.hardcoded-crypto-key",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 14,
+        "col": 13,
+        "offset": 565
+      },
+      "end": {
+        "line": 14,
+        "col": 84,
+        "offset": 636
+      },
+      "extra": {
+        "message": "The encryption key (or passphrase) is a constant in the code. JavaScript bundles are easy to extract from an APK or IPA, so anyone can decrypt what this key protects.",
+        "metadata": {
+          "title": "Hardcoded encryption key",
+          "severity": "high",
+          "cwe": [
+            "CWE-321",
+            "CWE-798"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0212"
+            ],
+            "ios": [
+              "MASTG-TEST-0213"
+            ]
+          },
+          "references": [
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0212/",
+            "https://github.com/oblador/react-native-keychain"
+          ],
+          "fix": "Generate a random key on the device the first time it is needed and keep it in the Keychain / Keystore (react-native-keychain, expo-secure-store or a secure storage plugin). If the data must be shared with a server, use a key the server sends after the user signs in, never one shipped in the bundle.",
+          "fix-example": "// Before\nconst cipher = CryptoJS.AES.encrypt(data, 'my-super-secret-key');\n\n// After (expo-crypto + expo-secure-store)\nlet key = await SecureStore.getItemAsync('enc_key');\nif (!key) {\n  key = Buffer.from(Crypto.getRandomBytes(32)).toString('hex');\n  await SecureStore.setItemAsync('enc_key', key);\n}\nconst cipher = CryptoJS.AES.encrypt(data, CryptoJS.enc.Hex.parse(key), { iv: CryptoJS.lib.WordArray.random(16) });\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.static-iv",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 18,
+        "col": 45,
+        "offset": 798
+      },
+      "end": {
+        "line": 18,
+        "col": 96,
+        "offset": 849
+      },
+      "extra": {
+        "message": "The initialization vector is a constant. With the same key, equal plaintexts give equal ciphertexts, and with CTR/GCM a reused IV can reveal the plaintext.",
+        "metadata": {
+          "title": "Static or zero initialization vector (IV)",
+          "severity": "medium",
+          "cwe": [
+            "CWE-329",
+            "CWE-1204"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0221"
+            ],
+            "ios": [
+              "MASTG-TEST-0210"
+            ]
+          },
+          "references": [
+            "https://cryptojs.gitbook.io/docs/#ciphers"
+          ],
+          "fix": "Generate a random IV for every encryption and store it next to the ciphertext.",
+          "fix-example": "// Before\nconst iv = CryptoJS.enc.Utf8.parse('0000000000000000');\nconst enc = CryptoJS.AES.encrypt(data, key, { iv });\n\n// After\nconst iv = CryptoJS.lib.WordArray.random(16);\nconst enc = CryptoJS.AES.encrypt(data, key, { iv });\nconst stored = iv.toString() + ':' + enc.toString();\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.static-iv",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 22,
+        "col": 13,
+        "offset": 1012
+      },
+      "end": {
+        "line": 22,
+        "col": 72,
+        "offset": 1071
+      },
+      "extra": {
+        "message": "The initialization vector is a constant. With the same key, equal plaintexts give equal ciphertexts, and with CTR/GCM a reused IV can reveal the plaintext.",
+        "metadata": {
+          "title": "Static or zero initialization vector (IV)",
+          "severity": "medium",
+          "cwe": [
+            "CWE-329",
+            "CWE-1204"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0221"
+            ],
+            "ios": [
+              "MASTG-TEST-0210"
+            ]
+          },
+          "references": [
+            "https://cryptojs.gitbook.io/docs/#ciphers"
+          ],
+          "fix": "Generate a random IV for every encryption and store it next to the ciphertext.",
+          "fix-example": "// Before\nconst iv = CryptoJS.enc.Utf8.parse('0000000000000000');\nconst enc = CryptoJS.AES.encrypt(data, key, { iv });\n\n// After\nconst iv = CryptoJS.lib.WordArray.random(16);\nconst enc = CryptoJS.AES.encrypt(data, key, { iv });\nconst stored = iv.toString() + ':' + enc.toString();\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.weak-hash",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 27,
+        "col": 14,
+        "offset": 1173
+      },
+      "end": {
+        "line": 27,
+        "col": 32,
+        "offset": 1191
+      },
+      "extra": {
+        "message": "MD5 and SHA-1 are broken: collisions can be computed. Do not use them for signatures, integrity checks or password storage.",
+        "metadata": {
+          "title": "Weak hash algorithm (MD5 or SHA-1)",
+          "severity": "medium",
+          "cwe": [
+            "CWE-327",
+            "CWE-328"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-1"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0211"
+            ]
+          },
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/crypto/"
+          ],
+          "fix": "Use SHA-256 or better for integrity, HMAC-SHA256 for message authentication, and a password hashing function (Argon2, scrypt, PBKDF2 with many iterations) for passwords.",
+          "fix-example": "// Before\nconst digest = CryptoJS.MD5(data).toString();\n\n// After\nconst digest = CryptoJS.SHA256(data).toString();\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.weak-hash",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 29,
+        "col": 14,
+        "offset": 1249
+      },
+      "end": {
+        "line": 29,
+        "col": 39,
+        "offset": 1274
+      },
+      "extra": {
+        "message": "MD5 and SHA-1 are broken: collisions can be computed. Do not use them for signatures, integrity checks or password storage.",
+        "metadata": {
+          "title": "Weak hash algorithm (MD5 or SHA-1)",
+          "severity": "medium",
+          "cwe": [
+            "CWE-327",
+            "CWE-328"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-1"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0211"
+            ]
+          },
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/crypto/"
+          ],
+          "fix": "Use SHA-256 or better for integrity, HMAC-SHA256 for message authentication, and a password hashing function (Argon2, scrypt, PBKDF2 with many iterations) for passwords.",
+          "fix-example": "// Before\nconst digest = CryptoJS.MD5(data).toString();\n\n// After\nconst digest = CryptoJS.SHA256(data).toString();\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.broken-cipher",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 33,
+        "col": 54,
+        "offset": 1467
+      },
+      "end": {
+        "line": 33,
+        "col": 71,
+        "offset": 1484
+      },
+      "extra": {
+        "message": "Broken cipher or mode: ECB leaks patterns of the plaintext, and DES, 3DES and RC4 are no longer considered secure.",
+        "metadata": {
+          "title": "Broken cipher or ECB mode",
+          "severity": "high",
+          "cwe": [
+            "CWE-327"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0221"
+            ],
+            "ios": [
+              "MASTG-TEST-0210"
+            ]
+          },
+          "references": [
+            "https://cryptojs.gitbook.io/docs/#block-modes-and-padding",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0221/"
+          ],
+          "fix": "Use AES-GCM (authenticated encryption) with a random IV per message.",
+          "fix-example": "// Before\nCryptoJS.AES.encrypt(data, key, { mode: CryptoJS.mode.ECB });\n\n// After (react-native-quick-crypto / Node crypto)\nconst iv = crypto.randomBytes(12);\nconst cipher = crypto.createCipheriv('aes-256-gcm', key, iv);\nconst enc = Buffer.concat([cipher.update(data, 'utf8'), cipher.final()]);\nconst tag = cipher.getAuthTag();\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.broken-cipher",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 35,
+        "col": 14,
+        "offset": 1538
+      },
+      "end": {
+        "line": 35,
+        "col": 51,
+        "offset": 1575
+      },
+      "extra": {
+        "message": "Broken cipher or mode: ECB leaks patterns of the plaintext, and DES, 3DES and RC4 are no longer considered secure.",
+        "metadata": {
+          "title": "Broken cipher or ECB mode",
+          "severity": "high",
+          "cwe": [
+            "CWE-327"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0221"
+            ],
+            "ios": [
+              "MASTG-TEST-0210"
+            ]
+          },
+          "references": [
+            "https://cryptojs.gitbook.io/docs/#block-modes-and-padding",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0221/"
+          ],
+          "fix": "Use AES-GCM (authenticated encryption) with a random IV per message.",
+          "fix-example": "// Before\nCryptoJS.AES.encrypt(data, key, { mode: CryptoJS.mode.ECB });\n\n// After (react-native-quick-crypto / Node crypto)\nconst iv = crypto.randomBytes(12);\nconst cipher = crypto.createCipheriv('aes-256-gcm', key, iv);\nconst enc = Buffer.concat([cipher.update(data, 'utf8'), cipher.final()]);\nconst tag = cipher.getAuthTag();\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.broken-cipher",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 37,
+        "col": 14,
+        "offset": 1626
+      },
+      "end": {
+        "line": 37,
+        "col": 61,
+        "offset": 1673
+      },
+      "extra": {
+        "message": "Broken cipher or mode: ECB leaks patterns of the plaintext, and DES, 3DES and RC4 are no longer considered secure.",
+        "metadata": {
+          "title": "Broken cipher or ECB mode",
+          "severity": "high",
+          "cwe": [
+            "CWE-327"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0221"
+            ],
+            "ios": [
+              "MASTG-TEST-0210"
+            ]
+          },
+          "references": [
+            "https://cryptojs.gitbook.io/docs/#block-modes-and-padding",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0221/"
+          ],
+          "fix": "Use AES-GCM (authenticated encryption) with a random IV per message.",
+          "fix-example": "// Before\nCryptoJS.AES.encrypt(data, key, { mode: CryptoJS.mode.ECB });\n\n// After (react-native-quick-crypto / Node crypto)\nconst iv = crypto.randomBytes(12);\nconst cipher = crypto.createCipheriv('aes-256-gcm', key, iv);\nconst enc = Buffer.concat([cipher.update(data, 'utf8'), cipher.final()]);\nconst tag = cipher.getAuthTag();\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.insecure-random",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 44,
+        "col": 10,
+        "offset": 1851
+      },
+      "end": {
+        "line": 44,
+        "col": 23,
+        "offset": 1864
+      },
+      "extra": {
+        "message": "Math.random() is not cryptographically secure: values used as tokens, keys, salts, nonces or OTPs can be predicted.",
+        "metadata": {
+          "title": "Non-cryptographic random generator used for a security value",
+          "severity": "medium",
+          "cwe": [
+            "CWE-338"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0204"
+            ],
+            "ios": [
+              "MASTG-TEST-0311"
+            ]
+          },
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/crypto/#cryptogetrandombytesbytecount",
+            "https://github.com/LinusU/react-native-get-random-values"
+          ],
+          "fix": "Use crypto.getRandomValues (react-native-get-random-values polyfill), expo-crypto's getRandomBytes / randomUUID, or react-native-quick-crypto's randomBytes for anything an attacker must not guess.",
+          "fix-example": "// Before\nconst nonce = Math.random().toString(36).slice(2);\n\n// After\nimport 'react-native-get-random-values';\nconst bytes = crypto.getRandomValues(new Uint8Array(16));\nconst nonce = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.insecure-random",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 53,
+        "col": 30,
+        "offset": 2082
+      },
+      "end": {
+        "line": 53,
+        "col": 43,
+        "offset": 2095
+      },
+      "extra": {
+        "message": "Math.random() is not cryptographically secure: values used as tokens, keys, salts, nonces or OTPs can be predicted.",
+        "metadata": {
+          "title": "Non-cryptographic random generator used for a security value",
+          "severity": "medium",
+          "cwe": [
+            "CWE-338"
+          ],
+          "masvs": [
+            "MASVS-CRYPTO-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0204"
+            ],
+            "ios": [
+              "MASTG-TEST-0311"
+            ]
+          },
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/crypto/#cryptogetrandombytesbytecount",
+            "https://github.com/LinusU/react-native-get-random-values"
+          ],
+          "fix": "Use crypto.getRandomValues (react-native-get-random-values polyfill), expo-crypto's getRandomBytes / randomUUID, or react-native-quick-crypto's randomBytes for anything an attacker must not guess.",
+          "fix-example": "// Before\nconst nonce = Math.random().toString(36).slice(2);\n\n// After\nimport 'react-native-get-random-values';\nconst bytes = crypto.getRandomValues(new Uint8Array(16));\nconst nonce = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.sql-injection",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 57,
+        "col": 18,
+        "offset": 2229
+      },
+      "end": {
+        "line": 57,
+        "col": 31,
+        "offset": 2242
+      },
+      "extra": {
+        "message": "SQL query built from interpolated values. If any of them comes from the user, a deep link or the network, it can change the query (read or delete other rows).",
+        "metadata": {
+          "title": "SQL query built from interpolated values (SQL injection)",
+          "severity": "high",
+          "cwe": [
+            "CWE-89"
+          ],
+          "masvs": [
+            "MASVS-CODE-4"
+          ],
+          "mastg": {},
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/sqlite/",
+            "https://github.com/andpor/react-native-sqlite-storage"
+          ],
+          "fix": "Pass values as bound parameters (? placeholders and an argument array) instead of putting them in the SQL string.",
+          "fix-example": "// Before\ntx.executeSql(`SELECT * FROM users WHERE name = '${name}'`);\n\n// After\ntx.executeSql('SELECT * FROM users WHERE name = ?', [name]);\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.sql-injection",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 57,
+        "col": 38,
+        "offset": 2249
+      },
+      "end": {
+        "line": 57,
+        "col": 44,
+        "offset": 2255
+      },
+      "extra": {
+        "message": "SQL query built from interpolated values. If any of them comes from the user, a deep link or the network, it can change the query (read or delete other rows).",
+        "metadata": {
+          "title": "SQL query built from interpolated values (SQL injection)",
+          "severity": "high",
+          "cwe": [
+            "CWE-89"
+          ],
+          "masvs": [
+            "MASVS-CODE-4"
+          ],
+          "mastg": {},
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/sqlite/",
+            "https://github.com/andpor/react-native-sqlite-storage"
+          ],
+          "fix": "Pass values as bound parameters (? placeholders and an argument array) instead of putting them in the SQL string.",
+          "fix-example": "// Before\ntx.executeSql(`SELECT * FROM users WHERE name = '${name}'`);\n\n// After\ntx.executeSql('SELECT * FROM users WHERE name = ?', [name]);\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.sql-injection",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 59,
+        "col": 17,
+        "offset": 2327
+      },
+      "end": {
+        "line": 59,
+        "col": 28,
+        "offset": 2338
+      },
+      "extra": {
+        "message": "SQL query built from interpolated values. If any of them comes from the user, a deep link or the network, it can change the query (read or delete other rows).",
+        "metadata": {
+          "title": "SQL query built from interpolated values (SQL injection)",
+          "severity": "high",
+          "cwe": [
+            "CWE-89"
+          ],
+          "masvs": [
+            "MASVS-CODE-4"
+          ],
+          "mastg": {},
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/sqlite/",
+            "https://github.com/andpor/react-native-sqlite-storage"
+          ],
+          "fix": "Pass values as bound parameters (? placeholders and an argument array) instead of putting them in the SQL string.",
+          "fix-example": "// Before\ntx.executeSql(`SELECT * FROM users WHERE name = '${name}'`);\n\n// After\ntx.executeSql('SELECT * FROM users WHERE name = ?', [name]);\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.sql-injection",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 59,
+        "col": 35,
+        "offset": 2345
+      },
+      "end": {
+        "line": 59,
+        "col": 41,
+        "offset": 2351
+      },
+      "extra": {
+        "message": "SQL query built from interpolated values. If any of them comes from the user, a deep link or the network, it can change the query (read or delete other rows).",
+        "metadata": {
+          "title": "SQL query built from interpolated values (SQL injection)",
+          "severity": "high",
+          "cwe": [
+            "CWE-89"
+          ],
+          "masvs": [
+            "MASVS-CODE-4"
+          ],
+          "mastg": {},
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/sqlite/",
+            "https://github.com/andpor/react-native-sqlite-storage"
+          ],
+          "fix": "Pass values as bound parameters (? placeholders and an argument array) instead of putting them in the SQL string.",
+          "fix-example": "// Before\ntx.executeSql(`SELECT * FROM users WHERE name = '${name}'`);\n\n// After\ntx.executeSql('SELECT * FROM users WHERE name = ?', [name]);\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.dynamic-code-execution",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 68,
+        "col": 18,
+        "offset": 2680
+      },
+      "end": {
+        "line": 68,
+        "col": 44,
+        "offset": 2706
+      },
+      "extra": {
+        "message": "Code or HTML built at run time is executed or injected into the page (eval, new Function, innerHTML, dangerouslySetInnerHTML, Angular's bypassSecurityTrust...). If any part comes from outside the app, it runs as the app (and, in a hybrid app, with access to every native plugin).",
+        "metadata": {
+          "title": "Dynamic code execution or unsafe HTML injection",
+          "severity": "medium",
+          "cwe": [
+            "CWE-95",
+            "CWE-79"
+          ],
+          "masvs": [
+            "MASVS-CODE-4",
+            "MASVS-PLATFORM-2"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0332"
+            ]
+          },
+          "references": [
+            "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/eval#never_use_direct_eval!",
+            "https://angular.dev/best-practices/security#bypass-security-apis",
+            "https://ionicframework.com/docs/techniques/security"
+          ],
+          "fix": "Do not run strings as code. Parse data with JSON.parse, set text with textContent (or a JSX expression), and if HTML must be rendered, sanitize it first (DOMPurify, Angular's DomSanitizer.sanitize) instead of bypassing the sanitizer.",
+          "fix-example": "// Before\nelement.innerHTML = message.body;\nconst config = eval('(' + response + ')');\n\n// After\nelement.textContent = message.body;\nconst config = JSON.parse(response);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.dynamic-code-execution",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 70,
+        "col": 3,
+        "offset": 2755
+      },
+      "end": {
+        "line": 70,
+        "col": 22,
+        "offset": 2774
+      },
+      "extra": {
+        "message": "Code or HTML built at run time is executed or injected into the page (eval, new Function, innerHTML, dangerouslySetInnerHTML, Angular's bypassSecurityTrust...). If any part comes from outside the app, it runs as the app (and, in a hybrid app, with access to every native plugin).",
+        "metadata": {
+          "title": "Dynamic code execution or unsafe HTML injection",
+          "severity": "medium",
+          "cwe": [
+            "CWE-95",
+            "CWE-79"
+          ],
+          "masvs": [
+            "MASVS-CODE-4",
+            "MASVS-PLATFORM-2"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0332"
+            ]
+          },
+          "references": [
+            "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/eval#never_use_direct_eval!",
+            "https://angular.dev/best-practices/security#bypass-security-apis",
+            "https://ionicframework.com/docs/techniques/security"
+          ],
+          "fix": "Do not run strings as code. Parse data with JSON.parse, set text with textContent (or a JSX expression), and if HTML must be rendered, sanitize it first (DOMPurify, Angular's DomSanitizer.sanitize) instead of bypassing the sanitizer.",
+          "fix-example": "// Before\nelement.innerHTML = message.body;\nconst config = eval('(' + response + ')');\n\n// After\nelement.textContent = message.body;\nconst config = JSON.parse(response);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.dynamic-code-execution",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 76,
+        "col": 19,
+        "offset": 2998
+      },
+      "end": {
+        "line": 76,
+        "col": 58,
+        "offset": 3037
+      },
+      "extra": {
+        "message": "Code or HTML built at run time is executed or injected into the page (eval, new Function, innerHTML, dangerouslySetInnerHTML, Angular's bypassSecurityTrust...). If any part comes from outside the app, it runs as the app (and, in a hybrid app, with access to every native plugin).",
+        "metadata": {
+          "title": "Dynamic code execution or unsafe HTML injection",
+          "severity": "medium",
+          "cwe": [
+            "CWE-95",
+            "CWE-79"
+          ],
+          "masvs": [
+            "MASVS-CODE-4",
+            "MASVS-PLATFORM-2"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0332"
+            ]
+          },
+          "references": [
+            "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/eval#never_use_direct_eval!",
+            "https://angular.dev/best-practices/security#bypass-security-apis",
+            "https://ionicframework.com/docs/techniques/security"
+          ],
+          "fix": "Do not run strings as code. Parse data with JSON.parse, set text with textContent (or a JSX expression), and if HTML must be rendered, sanitize it first (DOMPurify, Angular's DomSanitizer.sanitize) instead of bypassing the sanitizer.",
+          "fix-example": "// Before\nelement.innerHTML = message.body;\nconst config = eval('(' + response + ')');\n\n// After\nelement.textContent = message.body;\nconst config = JSON.parse(response);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.biometric-not-crypto-bound",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 85,
+        "col": 29,
+        "offset": 3297
+      },
+      "end": {
+        "line": 85,
+        "col": 95,
+        "offset": 3363
+      },
+      "extra": {
+        "message": "This biometric prompt only returns success or failure. If that result unlocks data or a session, it can be bypassed on a rooted or jailbroken device by hooking the call (Frida).",
+        "metadata": {
+          "title": "Biometric check not bound to a cryptographic key",
+          "severity": "info",
+          "cwe": [
+            "CWE-287"
+          ],
+          "masvs": [
+            "MASVS-AUTH-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0327"
+            ],
+            "ios": [
+              "MASTG-TEST-0266"
+            ]
+          },
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/local-authentication/",
+            "https://github.com/oblador/react-native-keychain#securitylevel-android-only",
+            "https://mas.owasp.org/MASTG/tests/ios/MASVS-AUTH/MASTG-TEST-0266/"
+          ],
+          "fix": "Protect the secret itself with biometrics: store it in the Keychain / Keystore with an access control that requires biometric authentication (react-native-keychain with accessControl BIOMETRY_CURRENT_SET, expo-secure-store with requireAuthentication, or react-native-biometrics createSignature), so the data cannot be read without a real biometric match.",
+          "fix-example": "// Before\nconst { success } = await LocalAuthentication.authenticateAsync();\nif (success) token = await AsyncStorage.getItem('token');\n\n// After (expo-secure-store)\nawait SecureStore.setItemAsync('token', token, { requireAuthentication: true });\nconst token = await SecureStore.getItemAsync('token', { requireAuthentication: true });\n"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.biometric-not-crypto-bound",
+      "path": "js/crypto_code.ts",
+      "start": {
+        "line": 87,
+        "col": 33,
+        "offset": 3446
+      },
+      "end": {
+        "line": 87,
+        "col": 88,
+        "offset": 3501
+      },
+      "extra": {
+        "message": "This biometric prompt only returns success or failure. If that result unlocks data or a session, it can be bypassed on a rooted or jailbroken device by hooking the call (Frida).",
+        "metadata": {
+          "title": "Biometric check not bound to a cryptographic key",
+          "severity": "info",
+          "cwe": [
+            "CWE-287"
+          ],
+          "masvs": [
+            "MASVS-AUTH-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0327"
+            ],
+            "ios": [
+              "MASTG-TEST-0266"
+            ]
+          },
+          "references": [
+            "https://docs.expo.dev/versions/latest/sdk/local-authentication/",
+            "https://github.com/oblador/react-native-keychain#securitylevel-android-only",
+            "https://mas.owasp.org/MASTG/tests/ios/MASVS-AUTH/MASTG-TEST-0266/"
+          ],
+          "fix": "Protect the secret itself with biometrics: store it in the Keychain / Keystore with an access control that requires biometric authentication (react-native-keychain with accessControl BIOMETRY_CURRENT_SET, expo-secure-store with requireAuthentication, or react-native-biometrics createSignature), so the data cannot be read without a real biometric match.",
+          "fix-example": "// Before\nconst { success } = await LocalAuthentication.authenticateAsync();\nif (success) token = await AsyncStorage.getItem('token');\n\n// After (expo-secure-store)\nawait SecureStore.setItemAsync('token', token, { requireAuthentication: true });\nconst token = await SecureStore.getItemAsync('token', { requireAuthentication: true });\n"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.deeplink-url-to-sensitive-sink",
+      "path": "js/deeplinks.tsx",
+      "start": {
+        "line": 11,
+        "col": 5,
+        "offset": 433
+      },
+      "end": {
+        "line": 11,
+        "col": 28,
+        "offset": 456
+      },
+      "extra": {
+        "message": "A URL that arrives through a deep link (custom scheme, App Link or Universal Link) reaches a WebView, a navigation or a request without being checked. Any app or web page can open the link, so it can load attacker content inside the app (with its bridge and cookies), redirect the user or send the user's token to another server.",
+        "metadata": {
+          "title": "Deep link URL used without validation",
+          "severity": "medium",
+          "cwe": [
+            "CWE-939",
+            "CWE-601"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-1",
+            "MASVS-CODE-4"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0394"
+            ],
+            "ios": [
+              "MASTG-TEST-0370",
+              "MASTG-TEST-0395"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/linking",
+            "https://capacitorjs.com/docs/guides/deep-links",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0394/"
+          ],
+          "fix": "Parse the incoming URL and accept only the hosts, paths and parameters the app expects (an allowlist), before using any part of it. Never load a URL taken from a link straight into a WebView or pass it to Linking.openURL.",
+          "fix-example": "// Before\nLinking.addEventListener('url', ({ url }) => {\n  const target = new URL(url).searchParams.get('next');\n  navigation.navigate('Browser', { uri: target });\n});\n\n// After\nconst ALLOWED_HOSTS = new Set(['app.example.com']);\nLinking.addEventListener('url', ({ url }) => {\n  const target = new URL(new URL(url).searchParams.get('next') ?? '', 'https://app.example.com');\n  if (target.protocol !== 'https:' || !ALLOWED_HOSTS.has(target.hostname)) return;\n  navigation.navigate('Browser', { uri: target.href });\n});\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.deeplink-url-to-sensitive-sink",
+      "path": "js/deeplinks.tsx",
+      "start": {
+        "line": 17,
+        "col": 11,
+        "offset": 660
+      },
+      "end": {
+        "line": 17,
+        "col": 29,
+        "offset": 678
+      },
+      "extra": {
+        "message": "A URL that arrives through a deep link (custom scheme, App Link or Universal Link) reaches a WebView, a navigation or a request without being checked. Any app or web page can open the link, so it can load attacker content inside the app (with its bridge and cookies), redirect the user or send the user's token to another server.",
+        "metadata": {
+          "title": "Deep link URL used without validation",
+          "severity": "medium",
+          "cwe": [
+            "CWE-939",
+            "CWE-601"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-1",
+            "MASVS-CODE-4"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0394"
+            ],
+            "ios": [
+              "MASTG-TEST-0370",
+              "MASTG-TEST-0395"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/linking",
+            "https://capacitorjs.com/docs/guides/deep-links",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0394/"
+          ],
+          "fix": "Parse the incoming URL and accept only the hosts, paths and parameters the app expects (an allowlist), before using any part of it. Never load a URL taken from a link straight into a WebView or pass it to Linking.openURL.",
+          "fix-example": "// Before\nLinking.addEventListener('url', ({ url }) => {\n  const target = new URL(url).searchParams.get('next');\n  navigation.navigate('Browser', { uri: target });\n});\n\n// After\nconst ALLOWED_HOSTS = new Set(['app.example.com']);\nLinking.addEventListener('url', ({ url }) => {\n  const target = new URL(new URL(url).searchParams.get('next') ?? '', 'https://app.example.com');\n  if (target.protocol !== 'https:' || !ALLOWED_HOSTS.has(target.hostname)) return;\n  navigation.navigate('Browser', { uri: target.href });\n});\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.deeplink-url-to-sensitive-sink",
+      "path": "js/deeplinks.tsx",
+      "start": {
+        "line": 24,
+        "col": 3,
+        "offset": 863
+      },
+      "end": {
+        "line": 24,
+        "col": 29,
+        "offset": 889
+      },
+      "extra": {
+        "message": "A URL that arrives through a deep link (custom scheme, App Link or Universal Link) reaches a WebView, a navigation or a request without being checked. Any app or web page can open the link, so it can load attacker content inside the app (with its bridge and cookies), redirect the user or send the user's token to another server.",
+        "metadata": {
+          "title": "Deep link URL used without validation",
+          "severity": "medium",
+          "cwe": [
+            "CWE-939",
+            "CWE-601"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-1",
+            "MASVS-CODE-4"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0394"
+            ],
+            "ios": [
+              "MASTG-TEST-0370",
+              "MASTG-TEST-0395"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/linking",
+            "https://capacitorjs.com/docs/guides/deep-links",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0394/"
+          ],
+          "fix": "Parse the incoming URL and accept only the hosts, paths and parameters the app expects (an allowlist), before using any part of it. Never load a URL taken from a link straight into a WebView or pass it to Linking.openURL.",
+          "fix-example": "// Before\nLinking.addEventListener('url', ({ url }) => {\n  const target = new URL(url).searchParams.get('next');\n  navigation.navigate('Browser', { uri: target });\n});\n\n// After\nconst ALLOWED_HOSTS = new Set(['app.example.com']);\nLinking.addEventListener('url', ({ url }) => {\n  const target = new URL(new URL(url).searchParams.get('next') ?? '', 'https://app.example.com');\n  if (target.protocol !== 'https:' || !ALLOWED_HOSTS.has(target.hostname)) return;\n  navigation.navigate('Browser', { uri: target.href });\n});\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.deeplink-url-to-sensitive-sink",
+      "path": "js/deeplinks.tsx",
+      "start": {
+        "line": 33,
+        "col": 5,
+        "offset": 1172
+      },
+      "end": {
+        "line": 33,
+        "col": 22,
+        "offset": 1189
+      },
+      "extra": {
+        "message": "A URL that arrives through a deep link (custom scheme, App Link or Universal Link) reaches a WebView, a navigation or a request without being checked. Any app or web page can open the link, so it can load attacker content inside the app (with its bridge and cookies), redirect the user or send the user's token to another server.",
+        "metadata": {
+          "title": "Deep link URL used without validation",
+          "severity": "medium",
+          "cwe": [
+            "CWE-939",
+            "CWE-601"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-1",
+            "MASVS-CODE-4"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0394"
+            ],
+            "ios": [
+              "MASTG-TEST-0370",
+              "MASTG-TEST-0395"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/linking",
+            "https://capacitorjs.com/docs/guides/deep-links",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0394/"
+          ],
+          "fix": "Parse the incoming URL and accept only the hosts, paths and parameters the app expects (an allowlist), before using any part of it. Never load a URL taken from a link straight into a WebView or pass it to Linking.openURL.",
+          "fix-example": "// Before\nLinking.addEventListener('url', ({ url }) => {\n  const target = new URL(url).searchParams.get('next');\n  navigation.navigate('Browser', { uri: target });\n});\n\n// After\nconst ALLOWED_HOSTS = new Set(['app.example.com']);\nLinking.addEventListener('url', ({ url }) => {\n  const target = new URL(new URL(url).searchParams.get('next') ?? '', 'https://app.example.com');\n  if (target.protocol !== 'https:' || !ALLOWED_HOSTS.has(target.hostname)) return;\n  navigation.navigate('Browser', { uri: target.href });\n});\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.deeplink-url-to-sensitive-sink",
+      "path": "js/deeplinks.tsx",
+      "start": {
+        "line": 40,
+        "col": 29,
+        "offset": 1361
+      },
+      "end": {
+        "line": 40,
+        "col": 32,
+        "offset": 1364
+      },
+      "extra": {
+        "message": "A URL that arrives through a deep link (custom scheme, App Link or Universal Link) reaches a WebView, a navigation or a request without being checked. Any app or web page can open the link, so it can load attacker content inside the app (with its bridge and cookies), redirect the user or send the user's token to another server.",
+        "metadata": {
+          "title": "Deep link URL used without validation",
+          "severity": "medium",
+          "cwe": [
+            "CWE-939",
+            "CWE-601"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-1",
+            "MASVS-CODE-4"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0394"
+            ],
+            "ios": [
+              "MASTG-TEST-0370",
+              "MASTG-TEST-0395"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/linking",
+            "https://capacitorjs.com/docs/guides/deep-links",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0394/"
+          ],
+          "fix": "Parse the incoming URL and accept only the hosts, paths and parameters the app expects (an allowlist), before using any part of it. Never load a URL taken from a link straight into a WebView or pass it to Linking.openURL.",
+          "fix-example": "// Before\nLinking.addEventListener('url', ({ url }) => {\n  const target = new URL(url).searchParams.get('next');\n  navigation.navigate('Browser', { uri: target });\n});\n\n// After\nconst ALLOWED_HOSTS = new Set(['app.example.com']);\nLinking.addEventListener('url', ({ url }) => {\n  const target = new URL(new URL(url).searchParams.get('next') ?? '', 'https://app.example.com');\n  if (target.protocol !== 'https:' || !ALLOWED_HOSTS.has(target.hostname)) return;\n  navigation.navigate('Browser', { uri: target.href });\n});\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.sensitive-data-logged",
+      "path": "js/logging.ts",
+      "start": {
+        "line": 7,
+        "col": 35,
+        "offset": 349
+      },
+      "end": {
+        "line": 7,
+        "col": 40,
+        "offset": 354
+      },
+      "extra": {
+        "message": "A secret (password, token, key...) is written to the log. React Native sends console output to logcat and the iOS system log in release builds too, where adb, crash reporters and other tools can read it.",
+        "metadata": {
+          "title": "Sensitive data written to logs",
+          "severity": "medium",
+          "cwe": [
+            "CWE-532"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0231"
+            ],
+            "ios": [
+              "MASTG-TEST-0297"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/performance#using-consolelog-statements",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/"
+          ],
+          "fix": "Do not log secrets. If the log line is needed for debugging, guard it with __DEV__ and mask the value; strip console calls from release bundles with babel-plugin-transform-remove-console.",
+          "fix-example": "// Before\nconsole.log('Login ok, token:', token);\n\n// After\nif (__DEV__) console.log('Login ok, token:', token.slice(0, 4) + '...');\n\n// babel.config.js\nenv: { production: { plugins: ['transform-remove-console'] } }\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.sensitive-data-logged",
+      "path": "js/logging.ts",
+      "start": {
+        "line": 9,
+        "col": 15,
+        "offset": 415
+      },
+      "end": {
+        "line": 9,
+        "col": 35,
+        "offset": 435
+      },
+      "extra": {
+        "message": "A secret (password, token, key...) is written to the log. React Native sends console output to logcat and the iOS system log in release builds too, where adb, crash reporters and other tools can read it.",
+        "metadata": {
+          "title": "Sensitive data written to logs",
+          "severity": "medium",
+          "cwe": [
+            "CWE-532"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0231"
+            ],
+            "ios": [
+              "MASTG-TEST-0297"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/performance#using-consolelog-statements",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/"
+          ],
+          "fix": "Do not log secrets. If the log line is needed for debugging, guard it with __DEV__ and mask the value; strip console calls from release bundles with babel-plugin-transform-remove-console.",
+          "fix-example": "// Before\nconsole.log('Login ok, token:', token);\n\n// After\nif (__DEV__) console.log('Login ok, token:', token.slice(0, 4) + '...');\n\n// babel.config.js\nenv: { production: { plugins: ['transform-remove-console'] } }\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.sensitive-data-logged",
+      "path": "js/logging.ts",
+      "start": {
+        "line": 11,
+        "col": 17,
+        "offset": 500
+      },
+      "end": {
+        "line": 11,
+        "col": 33,
+        "offset": 516
+      },
+      "extra": {
+        "message": "A secret (password, token, key...) is written to the log. React Native sends console output to logcat and the iOS system log in release builds too, where adb, crash reporters and other tools can read it.",
+        "metadata": {
+          "title": "Sensitive data written to logs",
+          "severity": "medium",
+          "cwe": [
+            "CWE-532"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0231"
+            ],
+            "ios": [
+              "MASTG-TEST-0297"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/performance#using-consolelog-statements",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/"
+          ],
+          "fix": "Do not log secrets. If the log line is needed for debugging, guard it with __DEV__ and mask the value; strip console calls from release bundles with babel-plugin-transform-remove-console.",
+          "fix-example": "// Before\nconsole.log('Login ok, token:', token);\n\n// After\nif (__DEV__) console.log('Login ok, token:', token.slice(0, 4) + '...');\n\n// babel.config.js\nenv: { production: { plugins: ['transform-remove-console'] } }\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.http-logger-in-release",
+      "path": "js/logging.ts",
+      "start": {
+        "line": 25,
+        "col": 66,
+        "offset": 985
+      },
+      "end": {
+        "line": 25,
+        "col": 80,
+        "offset": 999
+      },
+      "extra": {
+        "message": "A request/state logger (redux-logger, axios-logger) is installed outside of __DEV__. In release builds it writes request headers (including Authorization), bodies or the whole app state to the device log.",
+        "metadata": {
+          "title": "HTTP or state logger not restricted to debug builds",
+          "severity": "low",
+          "cwe": [
+            "CWE-532"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0231"
+            ],
+            "ios": [
+              "MASTG-TEST-0297"
+            ]
+          },
+          "references": [
+            "https://github.com/LogRocket/redux-logger",
+            "https://github.com/hg-pyun/axios-logger"
+          ],
+          "fix": "Add the logger only in development builds.",
+          "fix-example": "// Before\nconst store = createStore(reducer, applyMiddleware(thunk, createLogger()));\n\n// After\nconst middleware = [thunk];\nif (__DEV__) middleware.push(createLogger());\nconst store = createStore(reducer, applyMiddleware(...middleware));\n"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.tls-validation-disabled",
+      "path": "js/network.js",
+      "start": {
+        "line": 8,
+        "col": 33,
+        "offset": 280
+      },
+      "end": {
+        "line": 8,
+        "col": 62,
+        "offset": 309
+      },
+      "extra": {
+        "message": "TLS certificate validation is turned off, so anyone on the network can intercept and modify this app's HTTPS traffic.",
+        "metadata": {
+          "title": "TLS certificate validation disabled",
+          "severity": "high",
+          "cwe": [
+            "CWE-295"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0282"
+            ],
+            "ios": [
+              "MASTG-TEST-0396"
+            ]
+          },
+          "references": [
+            "https://github.com/silkimen/cordova-plugin-advanced-http#setservertrustmode",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0282/"
+          ],
+          "fix": "Keep the default certificate validation. For a development server with its own certificate, trust that CA in debug builds only (Android network security config debug-overrides, a development profile on iOS), never by switching validation off in code. To go further, pin the server's public key.",
+          "fix-example": "// Before\nawait HTTP.setServerTrustMode('nocheck');\n\n// After: default validation, or pin the certificates bundled in www/certificates\nawait HTTP.setServerTrustMode('pinned');\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.tls-validation-disabled",
+      "path": "js/network.js",
+      "start": {
+        "line": 10,
+        "col": 9,
+        "offset": 366
+      },
+      "end": {
+        "line": 10,
+        "col": 43,
+        "offset": 400
+      },
+      "extra": {
+        "message": "TLS certificate validation is turned off, so anyone on the network can intercept and modify this app's HTTPS traffic.",
+        "metadata": {
+          "title": "TLS certificate validation disabled",
+          "severity": "high",
+          "cwe": [
+            "CWE-295"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0282"
+            ],
+            "ios": [
+              "MASTG-TEST-0396"
+            ]
+          },
+          "references": [
+            "https://github.com/silkimen/cordova-plugin-advanced-http#setservertrustmode",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0282/"
+          ],
+          "fix": "Keep the default certificate validation. For a development server with its own certificate, trust that CA in debug builds only (Android network security config debug-overrides, a development profile on iOS), never by switching validation off in code. To go further, pin the server's public key.",
+          "fix-example": "// Before\nawait HTTP.setServerTrustMode('nocheck');\n\n// After: default validation, or pin the certificates bundled in www/certificates\nawait HTTP.setServerTrustMode('pinned');\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.protection.certificate-pinning",
+      "path": "js/network.js",
+      "start": {
+        "line": 12,
+        "col": 9,
+        "offset": 452
+      },
+      "end": {
+        "line": 12,
+        "col": 42,
+        "offset": 485
+      },
+      "extra": {
+        "message": "Certificate pinning set up from JavaScript.",
+        "metadata": {
+          "kind": "protection",
+          "provides": "certificate-pinning"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.tls-validation-disabled",
+      "path": "js/network.js",
+      "start": {
+        "line": 16,
+        "col": 3,
+        "offset": 641
+      },
+      "end": {
+        "line": 16,
+        "col": 72,
+        "offset": 710
+      },
+      "extra": {
+        "message": "TLS certificate validation is turned off, so anyone on the network can intercept and modify this app's HTTPS traffic.",
+        "metadata": {
+          "title": "TLS certificate validation disabled",
+          "severity": "high",
+          "cwe": [
+            "CWE-295"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0282"
+            ],
+            "ios": [
+              "MASTG-TEST-0396"
+            ]
+          },
+          "references": [
+            "https://github.com/silkimen/cordova-plugin-advanced-http#setservertrustmode",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0282/"
+          ],
+          "fix": "Keep the default certificate validation. For a development server with its own certificate, trust that CA in debug builds only (Android network security config debug-overrides, a development profile on iOS), never by switching validation off in code. To go further, pin the server's public key.",
+          "fix-example": "// Before\nawait HTTP.setServerTrustMode('nocheck');\n\n// After: default validation, or pin the certificates bundled in www/certificates\nawait HTTP.setServerTrustMode('pinned');\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.cleartext-http-url",
+      "path": "js/network.js",
+      "start": {
+        "line": 21,
+        "col": 39,
+        "offset": 826
+      },
+      "end": {
+        "line": 21,
+        "col": 72,
+        "offset": 859
+      },
+      "extra": {
+        "message": "Hardcoded http:// URL: data sent to it travels in cleartext and can be read or changed by anyone on the network.",
+        "metadata": {
+          "title": "Hardcoded cleartext HTTP URL",
+          "severity": "medium",
+          "cwe": [
+            "CWE-319"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0233"
+            ],
+            "ios": [
+              "MASTG-TEST-0321"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/security#ssl-pinning",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/"
+          ],
+          "fix": "Use https:// for every remote endpoint. Keep http:// only for local development hosts (localhost, 10.0.2.2), and read the base URL from configuration (react-native-config, app.config.js extra, environment files) instead of hardcoding it.",
+          "fix-example": "// Before\nconst api = axios.create({ baseURL: 'http://api.example.com/v1' });\n\n// After\nconst api = axios.create({ baseURL: 'https://api.example.com/v1' });\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.cleartext-http-url",
+      "path": "js/network.js",
+      "start": {
+        "line": 23,
+        "col": 10,
+        "offset": 914
+      },
+      "end": {
+        "line": 23,
+        "col": 45,
+        "offset": 949
+      },
+      "extra": {
+        "message": "Hardcoded http:// URL: data sent to it travels in cleartext and can be read or changed by anyone on the network.",
+        "metadata": {
+          "title": "Hardcoded cleartext HTTP URL",
+          "severity": "medium",
+          "cwe": [
+            "CWE-319"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0233"
+            ],
+            "ios": [
+              "MASTG-TEST-0321"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/security#ssl-pinning",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/"
+          ],
+          "fix": "Use https:// for every remote endpoint. Keep http:// only for local development hosts (localhost, 10.0.2.2), and read the base URL from configuration (react-native-config, app.config.js extra, environment files) instead of hardcoding it.",
+          "fix-example": "// Before\nconst api = axios.create({ baseURL: 'http://api.example.com/v1' });\n\n// After\nconst api = axios.create({ baseURL: 'https://api.example.com/v1' });\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.cleartext-http-url",
+      "path": "js/network.js",
+      "start": {
+        "line": 25,
+        "col": 21,
+        "offset": 1019
+      },
+      "end": {
+        "line": 25,
+        "col": 53,
+        "offset": 1051
+      },
+      "extra": {
+        "message": "Hardcoded http:// URL: data sent to it travels in cleartext and can be read or changed by anyone on the network.",
+        "metadata": {
+          "title": "Hardcoded cleartext HTTP URL",
+          "severity": "medium",
+          "cwe": [
+            "CWE-319"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0233"
+            ],
+            "ios": [
+              "MASTG-TEST-0321"
+            ]
+          },
+          "references": [
+            "https://reactnative.dev/docs/security#ssl-pinning",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/"
+          ],
+          "fix": "Use https:// for every remote endpoint. Keep http:// only for local development hosts (localhost, 10.0.2.2), and read the base URL from configuration (react-native-config, app.config.js extra, environment files) instead of hardcoding it.",
+          "fix-example": "// Before\nconst api = axios.create({ baseURL: 'http://api.example.com/v1' });\n\n// After\nconst api = axios.create({ baseURL: 'https://api.example.com/v1' });\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.protection.certificate-pinning",
+      "path": "js/protections.js",
+      "start": {
+        "line": 8,
+        "col": 9,
+        "offset": 317
+      },
+      "end": {
+        "line": 8,
+        "col": 110,
+        "offset": 418
+      },
+      "extra": {
+        "message": "Certificate pinning set up from JavaScript.",
+        "metadata": {
+          "kind": "protection",
+          "provides": "certificate-pinning"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.protection.screenshot-prevention",
+      "path": "js/protections.js",
+      "start": {
+        "line": 10,
+        "col": 9,
+        "offset": 483
+      },
+      "end": {
+        "line": 10,
+        "col": 50,
+        "offset": 524
+      },
+      "extra": {
+        "message": "Screenshot / screen recording protection set from JavaScript.",
+        "metadata": {
+          "kind": "protection",
+          "provides": "screenshot-prevention"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.protection.root-detection",
+      "path": "js/protections.js",
+      "start": {
+        "line": 12,
+        "col": 7,
+        "offset": 580
+      },
+      "end": {
+        "line": 12,
+        "col": 32,
+        "offset": 605
+      },
+      "extra": {
+        "message": "Root / jailbreak detection set up from JavaScript.",
+        "metadata": {
+          "kind": "protection",
+          "provides": "root-detection"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.async-storage-sensitive-data",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 9,
+        "col": 9,
+        "offset": 440
+      },
+      "end": {
+        "line": 9,
+        "col": 50,
+        "offset": 481
+      },
+      "extra": {
+        "message": "Sensitive value stored in AsyncStorage, which is an unencrypted file (SQLite on Android, a JSON file on iOS). It ends up in backups and is readable on rooted or jailbroken devices.",
+        "metadata": {
+          "title": "Sensitive data stored unencrypted in AsyncStorage",
+          "severity": "medium",
+          "cwe": [
+            "CWE-312",
+            "CWE-922"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0207"
+            ],
+            "ios": [
+              "MASTG-TEST-0300"
+            ]
+          },
+          "references": [
+            "https://react-native-async-storage.github.io/async-storage/docs/advanced/db_size",
+            "https://reactnative.dev/docs/security#storing-sensitive-info",
+            "https://github.com/oblador/react-native-keychain"
+          ],
+          "fix": "Store tokens, passwords, keys and PINs in the Keychain / Keystore with react-native-keychain (bare React Native) or expo-secure-store (Expo). Keep AsyncStorage for non-sensitive settings only, and delete the old value on upgrade.",
+          "fix-example": "// Before\nawait AsyncStorage.setItem('auth_token', token);\n\n// After (npm i react-native-keychain)\nimport * as Keychain from 'react-native-keychain';\nawait Keychain.setGenericPassword('auth', token, { service: 'auth_token' });\nawait AsyncStorage.removeItem('auth_token');\n\n// Expo (npx expo install expo-secure-store)\nimport * as SecureStore from 'expo-secure-store';\nawait SecureStore.setItemAsync('auth_token', token);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.async-storage-sensitive-data",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 11,
+        "col": 9,
+        "offset": 542
+      },
+      "end": {
+        "line": 11,
+        "col": 49,
+        "offset": 582
+      },
+      "extra": {
+        "message": "Sensitive value stored in AsyncStorage, which is an unencrypted file (SQLite on Android, a JSON file on iOS). It ends up in backups and is readable on rooted or jailbroken devices.",
+        "metadata": {
+          "title": "Sensitive data stored unencrypted in AsyncStorage",
+          "severity": "medium",
+          "cwe": [
+            "CWE-312",
+            "CWE-922"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0207"
+            ],
+            "ios": [
+              "MASTG-TEST-0300"
+            ]
+          },
+          "references": [
+            "https://react-native-async-storage.github.io/async-storage/docs/advanced/db_size",
+            "https://reactnative.dev/docs/security#storing-sensitive-info",
+            "https://github.com/oblador/react-native-keychain"
+          ],
+          "fix": "Store tokens, passwords, keys and PINs in the Keychain / Keystore with react-native-keychain (bare React Native) or expo-secure-store (Expo). Keep AsyncStorage for non-sensitive settings only, and delete the old value on upgrade.",
+          "fix-example": "// Before\nawait AsyncStorage.setItem('auth_token', token);\n\n// After (npm i react-native-keychain)\nimport * as Keychain from 'react-native-keychain';\nawait Keychain.setGenericPassword('auth', token, { service: 'auth_token' });\nawait AsyncStorage.removeItem('auth_token');\n\n// Expo (npx expo install expo-secure-store)\nimport * as SecureStore from 'expo-secure-store';\nawait SecureStore.setItemAsync('auth_token', token);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.async-storage-sensitive-data",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 13,
+        "col": 9,
+        "offset": 643
+      },
+      "end": {
+        "line": 13,
+        "col": 82,
+        "offset": 716
+      },
+      "extra": {
+        "message": "Sensitive value stored in AsyncStorage, which is an unencrypted file (SQLite on Android, a JSON file on iOS). It ends up in backups and is readable on rooted or jailbroken devices.",
+        "metadata": {
+          "title": "Sensitive data stored unencrypted in AsyncStorage",
+          "severity": "medium",
+          "cwe": [
+            "CWE-312",
+            "CWE-922"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0207"
+            ],
+            "ios": [
+              "MASTG-TEST-0300"
+            ]
+          },
+          "references": [
+            "https://react-native-async-storage.github.io/async-storage/docs/advanced/db_size",
+            "https://reactnative.dev/docs/security#storing-sensitive-info",
+            "https://github.com/oblador/react-native-keychain"
+          ],
+          "fix": "Store tokens, passwords, keys and PINs in the Keychain / Keystore with react-native-keychain (bare React Native) or expo-secure-store (Expo). Keep AsyncStorage for non-sensitive settings only, and delete the old value on upgrade.",
+          "fix-example": "// Before\nawait AsyncStorage.setItem('auth_token', token);\n\n// After (npm i react-native-keychain)\nimport * as Keychain from 'react-native-keychain';\nawait Keychain.setGenericPassword('auth', token, { service: 'auth_token' });\nawait AsyncStorage.removeItem('auth_token');\n\n// Expo (npx expo install expo-secure-store)\nimport * as SecureStore from 'expo-secure-store';\nawait SecureStore.setItemAsync('auth_token', token);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.async-storage-sensitive-data",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 15,
+        "col": 9,
+        "offset": 777
+      },
+      "end": {
+        "line": 15,
+        "col": 66,
+        "offset": 834
+      },
+      "extra": {
+        "message": "Sensitive value stored in AsyncStorage, which is an unencrypted file (SQLite on Android, a JSON file on iOS). It ends up in backups and is readable on rooted or jailbroken devices.",
+        "metadata": {
+          "title": "Sensitive data stored unencrypted in AsyncStorage",
+          "severity": "medium",
+          "cwe": [
+            "CWE-312",
+            "CWE-922"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0207"
+            ],
+            "ios": [
+              "MASTG-TEST-0300"
+            ]
+          },
+          "references": [
+            "https://react-native-async-storage.github.io/async-storage/docs/advanced/db_size",
+            "https://reactnative.dev/docs/security#storing-sensitive-info",
+            "https://github.com/oblador/react-native-keychain"
+          ],
+          "fix": "Store tokens, passwords, keys and PINs in the Keychain / Keystore with react-native-keychain (bare React Native) or expo-secure-store (Expo). Keep AsyncStorage for non-sensitive settings only, and delete the old value on upgrade.",
+          "fix-example": "// Before\nawait AsyncStorage.setItem('auth_token', token);\n\n// After (npm i react-native-keychain)\nimport * as Keychain from 'react-native-keychain';\nawait Keychain.setGenericPassword('auth', token, { service: 'auth_token' });\nawait AsyncStorage.removeItem('auth_token');\n\n// Expo (npx expo install expo-secure-store)\nimport * as SecureStore from 'expo-secure-store';\nawait SecureStore.setItemAsync('auth_token', token);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.web-storage-sensitive-data",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 26,
+        "col": 3,
+        "offset": 1263
+      },
+      "end": {
+        "line": 26,
+        "col": 46,
+        "offset": 1306
+      },
+      "extra": {
+        "message": "Sensitive value stored in localStorage or Capacitor Preferences. In a hybrid app (Ionic, Capacitor, Cordova) both are plain files in the app sandbox (WebView storage, SharedPreferences, NSUserDefaults): they end up in backups and any script injected in the WebView can read localStorage.",
+        "metadata": {
+          "title": "Sensitive data stored unencrypted in localStorage / Preferences",
+          "severity": "medium",
+          "cwe": [
+            "CWE-312",
+            "CWE-922"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0207"
+            ],
+            "ios": [
+              "MASTG-TEST-0300"
+            ]
+          },
+          "references": [
+            "https://capacitorjs.com/docs/guides/storage",
+            "https://capacitorjs.com/docs/apis/preferences"
+          ],
+          "fix": "Keep secrets out of the WebView: store them in the Keychain / Keystore through a secure storage plugin (for example @aparajita/capacitor-secure-storage or capacitor-secure-storage-plugin; for Cordova, cordova-plugin-secure-storage-echo).",
+          "fix-example": "// Before\nlocalStorage.setItem('token', token);\nawait Preferences.set({ key: 'token', value: token });\n\n// After (npm i @aparajita/capacitor-secure-storage)\nimport { SecureStorage } from '@aparajita/capacitor-secure-storage';\nawait SecureStorage.set('token', token);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.web-storage-sensitive-data",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 28,
+        "col": 3,
+        "offset": 1359
+      },
+      "end": {
+        "line": 28,
+        "col": 45,
+        "offset": 1401
+      },
+      "extra": {
+        "message": "Sensitive value stored in localStorage or Capacitor Preferences. In a hybrid app (Ionic, Capacitor, Cordova) both are plain files in the app sandbox (WebView storage, SharedPreferences, NSUserDefaults): they end up in backups and any script injected in the WebView can read localStorage.",
+        "metadata": {
+          "title": "Sensitive data stored unencrypted in localStorage / Preferences",
+          "severity": "medium",
+          "cwe": [
+            "CWE-312",
+            "CWE-922"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0207"
+            ],
+            "ios": [
+              "MASTG-TEST-0300"
+            ]
+          },
+          "references": [
+            "https://capacitorjs.com/docs/guides/storage",
+            "https://capacitorjs.com/docs/apis/preferences"
+          ],
+          "fix": "Keep secrets out of the WebView: store them in the Keychain / Keystore through a secure storage plugin (for example @aparajita/capacitor-secure-storage or capacitor-secure-storage-plugin; for Cordova, cordova-plugin-secure-storage-echo).",
+          "fix-example": "// Before\nlocalStorage.setItem('token', token);\nawait Preferences.set({ key: 'token', value: token });\n\n// After (npm i @aparajita/capacitor-secure-storage)\nimport { SecureStorage } from '@aparajita/capacitor-secure-storage';\nawait SecureStorage.set('token', token);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.web-storage-sensitive-data",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 30,
+        "col": 9,
+        "offset": 1460
+      },
+      "end": {
+        "line": 30,
+        "col": 60,
+        "offset": 1511
+      },
+      "extra": {
+        "message": "Sensitive value stored in localStorage or Capacitor Preferences. In a hybrid app (Ionic, Capacitor, Cordova) both are plain files in the app sandbox (WebView storage, SharedPreferences, NSUserDefaults): they end up in backups and any script injected in the WebView can read localStorage.",
+        "metadata": {
+          "title": "Sensitive data stored unencrypted in localStorage / Preferences",
+          "severity": "medium",
+          "cwe": [
+            "CWE-312",
+            "CWE-922"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0207"
+            ],
+            "ios": [
+              "MASTG-TEST-0300"
+            ]
+          },
+          "references": [
+            "https://capacitorjs.com/docs/guides/storage",
+            "https://capacitorjs.com/docs/apis/preferences"
+          ],
+          "fix": "Keep secrets out of the WebView: store them in the Keychain / Keystore through a secure storage plugin (for example @aparajita/capacitor-secure-storage or capacitor-secure-storage-plugin; for Cordova, cordova-plugin-secure-storage-echo).",
+          "fix-example": "// Before\nlocalStorage.setItem('token', token);\nawait Preferences.set({ key: 'token', value: token });\n\n// After (npm i @aparajita/capacitor-secure-storage)\nimport { SecureStorage } from '@aparajita/capacitor-secure-storage';\nawait SecureStorage.set('token', token);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.mmkv-unencrypted",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 41,
+        "col": 17,
+        "offset": 1897
+      },
+      "end": {
+        "line": 41,
+        "col": 27,
+        "offset": 1907
+      },
+      "extra": {
+        "message": "MMKV storage created without an encryptionKey: its contents are written to disk in cleartext. Fine for non-sensitive caches, not for user data or tokens.",
+        "metadata": {
+          "title": "MMKV storage without encryption",
+          "severity": "low",
+          "cwe": [
+            "CWE-311"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0207"
+            ],
+            "ios": [
+              "MASTG-TEST-0300"
+            ]
+          },
+          "references": [
+            "https://github.com/mrousavy/react-native-mmkv#encryption"
+          ],
+          "fix": "If the instance holds personal data or secrets, give it an encryptionKey and keep that key in the Keychain / Keystore (react-native-keychain), not in the code.",
+          "fix-example": "// Before\nconst storage = new MMKV({ id: 'vault' });\n\n// After\nconst creds = await Keychain.getGenericPassword({ service: 'mmkv' });\nconst storage = new MMKV({ id: 'vault', encryptionKey: creds.password });\n"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.mmkv-unencrypted",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 43,
+        "col": 17,
+        "offset": 1964
+      },
+      "end": {
+        "line": 43,
+        "col": 42,
+        "offset": 1989
+      },
+      "extra": {
+        "message": "MMKV storage created without an encryptionKey: its contents are written to disk in cleartext. Fine for non-sensitive caches, not for user data or tokens.",
+        "metadata": {
+          "title": "MMKV storage without encryption",
+          "severity": "low",
+          "cwe": [
+            "CWE-311"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0207"
+            ],
+            "ios": [
+              "MASTG-TEST-0300"
+            ]
+          },
+          "references": [
+            "https://github.com/mrousavy/react-native-mmkv#encryption"
+          ],
+          "fix": "If the instance holds personal data or secrets, give it an encryptionKey and keep that key in the Keychain / Keystore (react-native-keychain), not in the code.",
+          "fix-example": "// Before\nconst storage = new MMKV({ id: 'vault' });\n\n// After\nconst creds = await Keychain.getGenericPassword({ service: 'mmkv' });\nconst storage = new MMKV({ id: 'vault', encryptionKey: creds.password });\n"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.mmkv-unencrypted",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 47,
+        "col": 14,
+        "offset": 2140
+      },
+      "end": {
+        "line": 47,
+        "col": 40,
+        "offset": 2166
+      },
+      "extra": {
+        "message": "MMKV storage created without an encryptionKey: its contents are written to disk in cleartext. Fine for non-sensitive caches, not for user data or tokens.",
+        "metadata": {
+          "title": "MMKV storage without encryption",
+          "severity": "low",
+          "cwe": [
+            "CWE-311"
+          ],
+          "masvs": [
+            "MASVS-STORAGE-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0207"
+            ],
+            "ios": [
+              "MASTG-TEST-0300"
+            ]
+          },
+          "references": [
+            "https://github.com/mrousavy/react-native-mmkv#encryption"
+          ],
+          "fix": "If the instance holds personal data or secrets, give it an encryptionKey and keep that key in the Keychain / Keystore (react-native-keychain), not in the code.",
+          "fix-example": "// Before\nconst storage = new MMKV({ id: 'vault' });\n\n// After\nconst creds = await Keychain.getGenericPassword({ service: 'mmkv' });\nconst storage = new MMKV({ id: 'vault', encryptionKey: creds.password });\n"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.clipboard-sensitive-data",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 52,
+        "col": 3,
+        "offset": 2315
+      },
+      "end": {
+        "line": 52,
+        "col": 32,
+        "offset": 2344
+      },
+      "extra": {
+        "message": "A secret is copied to the system clipboard, where any app (and on iOS, other devices through Universal Clipboard) can read it.",
+        "metadata": {
+          "title": "Sensitive data copied to the clipboard",
+          "severity": "medium",
+          "cwe": [
+            "CWE-200"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-1",
+            "MASVS-STORAGE-2"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0276",
+              "MASTG-TEST-0278"
+            ]
+          },
+          "references": [
+            "https://github.com/react-native-clipboard/clipboard",
+            "https://docs.expo.dev/versions/latest/sdk/clipboard/"
+          ],
+          "fix": "Do not copy passwords, tokens or keys to the clipboard. If the user must copy a one-time value, clear the clipboard after a short time and, on Android 13+, mark the clip as sensitive from native code.",
+          "fix-example": "// Before\nClipboard.setString(password);\n\n// After: show the value instead, or copy and clear it shortly after\nClipboard.setString(otp);\nsetTimeout(() => Clipboard.setString(''), 30_000);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.clipboard-sensitive-data",
+      "path": "js/storage.tsx",
+      "start": {
+        "line": 54,
+        "col": 3,
+        "offset": 2395
+      },
+      "end": {
+        "line": 54,
+        "col": 35,
+        "offset": 2427
+      },
+      "extra": {
+        "message": "A secret is copied to the system clipboard, where any app (and on iOS, other devices through Universal Clipboard) can read it.",
+        "metadata": {
+          "title": "Sensitive data copied to the clipboard",
+          "severity": "medium",
+          "cwe": [
+            "CWE-200"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-1",
+            "MASVS-STORAGE-2"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0276",
+              "MASTG-TEST-0278"
+            ]
+          },
+          "references": [
+            "https://github.com/react-native-clipboard/clipboard",
+            "https://docs.expo.dev/versions/latest/sdk/clipboard/"
+          ],
+          "fix": "Do not copy passwords, tokens or keys to the clipboard. If the user must copy a one-time value, clear the clipboard after a short time and, on Android 13+, mark the clip as sensitive from native code.",
+          "fix-example": "// Before\nClipboard.setString(password);\n\n// After: show the value instead, or copy and clear it shortly after\nClipboard.setString(otp);\nsetTimeout(() => Clipboard.setString(''), 30_000);\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.webview-file-access",
+      "path": "js/webview.jsx",
+      "start": {
+        "line": 9,
+        "col": 7,
+        "offset": 247
+      },
+      "end": {
+        "line": 9,
+        "col": 86,
+        "offset": 326
+      },
+      "extra": {
+        "message": "The WebView lets file:// pages read other local files (or any origin). A single injected page can then read the app's private files.",
+        "metadata": {
+          "title": "WebView allows file access from file URLs",
+          "severity": "high",
+          "cwe": [
+            "CWE-200",
+            "CWE-749"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0252"
+            ],
+            "ios": [
+              "MASTG-TEST-0335"
+            ]
+          },
+          "references": [
+            "https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#allowfileaccessfromfileurls",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0252/"
+          ],
+          "fix": "Remove allowFileAccessFromFileURLs and allowUniversalAccessFromFileURLs (both default to false). Bundle local pages as assets and load them with source={{ uri: 'file:///android_asset/...' }} or a require()d HTML file instead.",
+          "fix-example": "// Before\n<WebView source={{ uri: fileUri }} allowFileAccess allowFileAccessFromFileURLs allowUniversalAccessFromFileURLs />\n\n// After\n<WebView source={{ uri: fileUri }} allowFileAccess originWhitelist={['file://']} />\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.webview-file-access",
+      "path": "js/webview.jsx",
+      "start": {
+        "line": 11,
+        "col": 7,
+        "offset": 384
+      },
+      "end": {
+        "line": 11,
+        "col": 68,
+        "offset": 445
+      },
+      "extra": {
+        "message": "The WebView lets file:// pages read other local files (or any origin). A single injected page can then read the app's private files.",
+        "metadata": {
+          "title": "WebView allows file access from file URLs",
+          "severity": "high",
+          "cwe": [
+            "CWE-200",
+            "CWE-749"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0252"
+            ],
+            "ios": [
+              "MASTG-TEST-0335"
+            ]
+          },
+          "references": [
+            "https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#allowfileaccessfromfileurls",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0252/"
+          ],
+          "fix": "Remove allowFileAccessFromFileURLs and allowUniversalAccessFromFileURLs (both default to false). Bundle local pages as assets and load them with source={{ uri: 'file:///android_asset/...' }} or a require()d HTML file instead.",
+          "fix-example": "// Before\n<WebView source={{ uri: fileUri }} allowFileAccess allowFileAccessFromFileURLs allowUniversalAccessFromFileURLs />\n\n// After\n<WebView source={{ uri: fileUri }} allowFileAccess originWhitelist={['file://']} />\n"
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.webview-origin-wildcard",
+      "path": "js/webview.jsx",
+      "start": {
+        "line": 15,
+        "col": 7,
+        "offset": 605
+      },
+      "end": {
+        "line": 15,
+        "col": 59,
+        "offset": 657
+      },
+      "extra": {
+        "message": "originWhitelist allows every origin, so the WebView follows any link or redirect (including other schemes such as intent: or file:) instead of handing it to the system browser.",
+        "metadata": {
+          "title": "WebView allows navigation to any origin",
+          "severity": "low",
+          "cwe": [
+            "CWE-942"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0332"
+            ]
+          },
+          "references": [
+            "https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#originwhitelist"
+          ],
+          "fix": "List only the origins the app needs, and open everything else in the system browser from onShouldStartLoadWithRequest.",
+          "fix-example": "// Before\n<WebView source={{ uri }} originWhitelist={['*']} />\n\n// After\n<WebView\n  source={{ uri }}\n  originWhitelist={['https://app.example.com']}\n  onShouldStartLoadWithRequest={(req) => {\n    if (req.url.startsWith('https://app.example.com/')) return true;\n    Linking.openURL(req.url);\n    return false;\n  }}\n/>\n"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.webview-mixed-content",
+      "path": "js/webview.jsx",
+      "start": {
+        "line": 19,
+        "col": 7,
+        "offset": 849
+      },
+      "end": {
+        "line": 19,
+        "col": 61,
+        "offset": 903
+      },
+      "extra": {
+        "message": "mixedContentMode=\"always\" lets an HTTPS page load scripts and other content over cleartext HTTP, which a network attacker can replace.",
+        "metadata": {
+          "title": "WebView allows mixed (HTTP in HTTPS) content",
+          "severity": "medium",
+          "platform": "android",
+          "cwe": [
+            "CWE-319"
+          ],
+          "masvs": [
+            "MASVS-NETWORK-1"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0237"
+            ]
+          },
+          "references": [
+            "https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#mixedcontentmode"
+          ],
+          "fix": "Remove the prop (the default is \"never\") and serve every resource over HTTPS.",
+          "fix-example": "// Before\n<WebView source={{ uri }} mixedContentMode=\"always\" />\n\n// After\n<WebView source={{ uri }} />\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.webview-debugging-enabled",
+      "path": "js/webview.jsx",
+      "start": {
+        "line": 23,
+        "col": 7,
+        "offset": 1076
+      },
+      "end": {
+        "line": 23,
+        "col": 59,
+        "offset": 1128
+      },
+      "extra": {
+        "message": "WebView debugging is on outside of __DEV__: anyone with the device (or adb / Safari Web Inspector) can inspect the page, read its storage and run JavaScript in it.",
+        "metadata": {
+          "title": "WebView debugging enabled in release builds",
+          "severity": "medium",
+          "cwe": [
+            "CWE-489"
+          ],
+          "masvs": [
+            "MASVS-RESILIENCE-4"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0227"
+            ]
+          },
+          "references": [
+            "https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#webviewdebuggingenabled",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-RESILIENCE/MASTG-TEST-0227/"
+          ],
+          "fix": "Enable it only in development builds.",
+          "fix-example": "// Before\n<WebView source={{ uri }} webviewDebuggingEnabled />\n\n// After\n<WebView source={{ uri }} webviewDebuggingEnabled={__DEV__} />\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.webview-javascript-bridge",
+      "path": "js/webview.jsx",
+      "start": {
+        "line": 27,
+        "col": 7,
+        "offset": 1314
+      },
+      "end": {
+        "line": 27,
+        "col": 81,
+        "offset": 1388
+      },
+      "extra": {
+        "message": "The WebView's onMessage handler is a bridge from the page to the app. Any content loaded in this WebView (including injected scripts or a redirect to another site) can send it messages.",
+        "metadata": {
+          "title": "Native bridge exposed to WebView JavaScript",
+          "severity": "low",
+          "cwe": [
+            "CWE-749"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2"
+          ],
+          "mastg": {
+            "android": [
+              "MASTG-TEST-0334"
+            ],
+            "ios": [
+              "MASTG-TEST-0376"
+            ]
+          },
+          "references": [
+            "https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#onmessage",
+            "https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0334/"
+          ],
+          "fix": "Load only trusted HTTPS content in WebViews with a bridge, restrict navigation with originWhitelist and onShouldStartLoadWithRequest, and validate every message in the handler: check event.nativeEvent.url and parse the payload strictly.",
+          "fix-example": "<WebView\n  source={{ uri: 'https://app.example.com' }}\n  originWhitelist={['https://app.example.com']}\n  onMessage={(event) => {\n    if (!event.nativeEvent.url.startsWith('https://app.example.com/')) return;\n    let data;\n    try { data = JSON.parse(event.nativeEvent.data); } catch { return; }\n    if (typeof data?.action !== 'string') return;\n    handleAction(data.action);\n  }}\n/>\n"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.webview-load-html-interpolated",
+      "path": "js/webview.jsx",
+      "start": {
+        "line": 29,
+        "col": 7,
+        "offset": 1457
+      },
+      "end": {
+        "line": 29,
+        "col": 62,
+        "offset": 1512
+      },
+      "extra": {
+        "message": "The WebView renders HTML built from interpolated values. If any of them comes from the user, a server or a deep link, it can inject script into the page (and reach the native bridge).",
+        "metadata": {
+          "title": "WebView loads HTML built from interpolated values",
+          "severity": "medium",
+          "cwe": [
+            "CWE-79"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2",
+            "MASVS-CODE-4"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0332"
+            ]
+          },
+          "references": [
+            "https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#source"
+          ],
+          "fix": "Escape every value before putting it in the HTML, or keep the page static and pass the data with postMessage / injectedJavaScriptObject, reading it with textContent instead of innerHTML.",
+          "fix-example": "// Before\n<WebView source={{ html: `<h1>Hello ${name}</h1>` }} />\n\n// After\nconst escape = (s) => s.replace(/[&<>\"']/g, (c) => `&#${c.charCodeAt(0)};`);\n<WebView source={{ html: `<h1>Hello ${escape(name)}</h1>` }} />\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "zazil.zazil.js.webview-load-html-interpolated",
+      "path": "js/webview.jsx",
+      "start": {
+        "line": 40,
+        "col": 3,
+        "offset": 1860
+      },
+      "end": {
+        "line": 40,
+        "col": 70,
+        "offset": 1927
+      },
+      "extra": {
+        "message": "The WebView renders HTML built from interpolated values. If any of them comes from the user, a server or a deep link, it can inject script into the page (and reach the native bridge).",
+        "metadata": {
+          "title": "WebView loads HTML built from interpolated values",
+          "severity": "medium",
+          "cwe": [
+            "CWE-79"
+          ],
+          "masvs": [
+            "MASVS-PLATFORM-2",
+            "MASVS-CODE-4"
+          ],
+          "mastg": {
+            "ios": [
+              "MASTG-TEST-0332"
+            ]
+          },
+          "references": [
+            "https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#source"
+          ],
+          "fix": "Escape every value before putting it in the HTML, or keep the page static and pass the data with postMessage / injectedJavaScriptObject, reading it with textContent instead of innerHTML.",
+          "fix-example": "// Before\n<WebView source={{ html: `<h1>Hello ${name}</h1>` }} />\n\n// After\nconst escape = (s) => s.replace(/[&<>\"']/g, (c) => `&#${c.charCodeAt(0)};`);\n<WebView source={{ html: `<h1>Hello ${escape(name)}</h1>` }} />\n"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    }
+  ],
+  "errors": [],
+  "paths": {
+    "scanned": [
+      "hybrid/capacitor/capacitor.config.json",
+      "hybrid/capacitor/capacitor.config.ts",
+      "hybrid/cordova/config.xml",
+      "hybrid/cordova/www/index.html",
+      "hybrid/cordova/www/safe.html",
+      "hybrid/expo/app.config.js",
+      "js/crypto_code.ts",
+      "js/deeplinks.tsx",
+      "js/logging.ts",
+      "js/network.js",
+      "js/protections.js",
+      "js/storage.tsx",
+      "js/webview.jsx"
+    ]
+  }
+}

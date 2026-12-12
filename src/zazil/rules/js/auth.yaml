@@ -1,0 +1,44 @@
+# Zazil rules for JavaScript / TypeScript: authentication (MASVS-AUTH).
+rules:
+  - id: zazil.js.biometric-not-crypto-bound
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      This biometric prompt only returns success or failure. If that result unlocks data
+      or a session, it can be bypassed on a rooted or jailbroken device by hooking the
+      call (Frida).
+    metadata:
+      title: Biometric check not bound to a cryptographic key
+      severity: info
+      cwe: [CWE-287]
+      masvs: [MASVS-AUTH-2]
+      mastg: {android: [MASTG-TEST-0327], ios: [MASTG-TEST-0266]}
+      references:
+        - https://docs.expo.dev/versions/latest/sdk/local-authentication/
+        - https://github.com/oblador/react-native-keychain#securitylevel-android-only
+        - https://mas.owasp.org/MASTG/tests/ios/MASVS-AUTH/MASTG-TEST-0266/
+      fix: >-
+        Protect the secret itself with biometrics: store it in the Keychain / Keystore
+        with an access control that requires biometric authentication
+        (react-native-keychain with accessControl BIOMETRY_CURRENT_SET, expo-secure-store
+        with requireAuthentication, or react-native-biometrics createSignature), so the
+        data cannot be read without a real biometric match.
+      fix-example: |
+        // Before
+        const { success } = await LocalAuthentication.authenticateAsync();
+        if (success) token = await AsyncStorage.getItem('token');
+
+        // After (expo-secure-store)
+        await SecureStore.setItemAsync('token', token, { requireAuthentication: true });
+        const token = await SecureStore.getItemAsync('token', { requireAuthentication: true });
+    pattern-either:
+      - pattern: LocalAuthentication.authenticateAsync(...)
+      - pattern: authenticateAsync(...)
+      - pattern: $RNB.simplePrompt(...)
+      - pattern: TouchID.authenticate(...)
+      - pattern: FingerprintScanner.authenticate(...)
+      - pattern: NativeBiometric.verifyIdentity(...)
+      - pattern: BiometricAuth.authenticate(...)
+      - pattern: FingerprintAIO.show(...)
+      - pattern: Fingerprint.show(...)
+      - pattern: FingerprintAuth.encrypt(...)

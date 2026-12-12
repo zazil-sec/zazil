@@ -1,0 +1,43 @@
+# Zazil rules for Dart / Flutter: code quality and injection (MASVS-CODE).
+rules:
+  - id: zazil.dart.sql-injection
+    languages: [dart]
+    severity: ERROR
+    message: >-
+      SQL statement built with string interpolation or concatenation. Values that
+      reach it from the user, a deep link or the network can change the query.
+    metadata:
+      title: SQL query built from interpolated values (SQL injection)
+      severity: high
+      cwe: [CWE-89]
+      masvs: [MASVS-CODE-4]
+      mastg: {}
+      references:
+        - https://pub.dev/packages/sqflite#sql-injection
+      fix: >-
+        Use ? placeholders and pass the values as arguments, or the query/insert/update
+        helpers with where and whereArgs.
+      fix-example: |
+        // Before
+        await db.rawQuery("SELECT * FROM users WHERE name = '$name'");
+
+        // After
+        await db.rawQuery('SELECT * FROM users WHERE name = ?', [name]);
+        // or
+        await db.query('users', where: 'name = ?', whereArgs: [name]);
+    patterns:
+      - pattern-either:
+          - pattern: $DB.rawQuery($Q, ...)
+          - pattern: $DB.rawInsert($Q, ...)
+          - pattern: $DB.rawUpdate($Q, ...)
+          - pattern: $DB.rawDelete($Q, ...)
+          - pattern: $DB.execute($Q, ...)
+          - pattern: $DB.customSelect($Q, ...)
+          - pattern: $DB.customStatement($Q, ...)
+          - pattern: '$DB.query($T, ..., where: $Q, ...)'
+      - metavariable-regex:
+          metavariable: $Q
+          # A string literal with $var / ${expr} interpolation, or concatenation.
+          # Interpolating a table or column name constant ($table, $kColumnId) is
+          # left alone; any other interpolated value is reported.
+          regex: (?s)^(r?['"].*\$\{?(?!_?\w*([tT]able|[cC]olumn)\w*\b|_?k[A-Z])\w|.*['"]\s*\+|.*\+\s*r?['"])

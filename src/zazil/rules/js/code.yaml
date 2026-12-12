@@ -1,0 +1,116 @@
+# Zazil rules for JavaScript / TypeScript: code quality and injection (MASVS-CODE-4).
+rules:
+  - id: zazil.js.sql-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      SQL query built from interpolated values. If any of them comes from the user, a
+      deep link or the network, it can change the query (read or delete other rows).
+    metadata:
+      title: SQL query built from interpolated values (SQL injection)
+      severity: high
+      cwe: [CWE-89]
+      masvs: [MASVS-CODE-4]
+      mastg: {}
+      references:
+        - https://docs.expo.dev/versions/latest/sdk/sqlite/
+        - https://github.com/andpor/react-native-sqlite-storage
+      fix: >-
+        Pass values as bound parameters (? placeholders and an argument array) instead of
+        putting them in the SQL string.
+      fix-example: |
+        // Before
+        tx.executeSql(`SELECT * FROM users WHERE name = '${name}'`);
+
+        // After
+        tx.executeSql('SELECT * FROM users WHERE name = ?', [name]);
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$M(`...${$X}...`, ...)
+          - pattern: $DB.$M("..." + $X, ...)
+          - pattern: $DB.$M("..." + $X + "...", ...)
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(executeSql|execAsync|runAsync|getAllAsync|getFirstAsync|getEachAsync|prepareAsync|execSync|runSync|getAllSync|getFirstSync|execute|executeSet|exec|run|query|all|get|transaction)$
+      - pattern-regex: (?i)\b(select\s.+\sfrom|insert\s+into|update\s+\w+\s+set|delete\s+from|where\s)
+      - metavariable-pattern:
+          metavariable: $X
+          patterns:
+            - pattern-not: '"..."'
+            - pattern-not: $T.length
+
+  - id: zazil.js.dynamic-code-execution
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Code or HTML built at run time is executed or injected into the page (eval, new
+      Function, innerHTML, dangerouslySetInnerHTML, Angular's bypassSecurityTrust...). If
+      any part comes from outside the app, it runs as the app (and, in a hybrid app, with
+      access to every native plugin).
+    metadata:
+      title: Dynamic code execution or unsafe HTML injection
+      severity: medium
+      cwe: [CWE-95, CWE-79]
+      masvs: [MASVS-CODE-4, MASVS-PLATFORM-2]
+      mastg: {ios: [MASTG-TEST-0332]}
+      references:
+        - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/eval#never_use_direct_eval!
+        - https://angular.dev/best-practices/security#bypass-security-apis
+        - https://ionicframework.com/docs/techniques/security
+      fix: >-
+        Do not run strings as code. Parse data with JSON.parse, set text with textContent
+        (or a JSX expression), and if HTML must be rendered, sanitize it first (DOMPurify,
+        Angular's DomSanitizer.sanitize) instead of bypassing the sanitizer.
+      fix-example: |
+        // Before
+        element.innerHTML = message.body;
+        const config = eval('(' + response + ')');
+
+        // After
+        element.textContent = message.body;
+        const config = JSON.parse(response);
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: eval($X)
+              - pattern: new Function(..., $X)
+              - pattern: setTimeout($X, ...)
+              - pattern: setInterval($X, ...)
+          - metavariable-pattern:
+              metavariable: $X
+              patterns:
+                - pattern-not: '"..."'
+                - pattern-not: (...) => {...}
+                - pattern-not: (...) => $E
+                - pattern-not: function (...) {...}
+                - pattern-not: $OBJ.$FN
+          - pattern-not: setTimeout($F, ...)
+          - pattern-not: setInterval($F, ...)
+      - patterns:
+          - pattern-either:
+              - pattern: setTimeout(`...`, ...)
+              - pattern: setTimeout("..." + $Y, ...)
+      - patterns:
+          - pattern-either:
+              - pattern: $EL.innerHTML = $X
+              - pattern: $EL.outerHTML = $X
+              - pattern: $EL.insertAdjacentHTML($POS, $X)
+              - pattern: document.write($X)
+              - pattern: '<$C dangerouslySetInnerHTML={{__html: $X}} />'
+          - metavariable-pattern:
+              metavariable: $X
+              patterns:
+                - pattern-not: '"..."'
+                - pattern-not: DOMPurify.sanitize(...)
+                - pattern-not: sanitize(...)
+                - pattern-not: $S.sanitize(...)
+      - patterns:
+          - pattern-either:
+              - pattern: $S.bypassSecurityTrustHtml($X)
+              - pattern: $S.bypassSecurityTrustScript($X)
+              - pattern: $S.bypassSecurityTrustUrl($X)
+              - pattern: $S.bypassSecurityTrustResourceUrl($X)
+          - metavariable-pattern:
+              metavariable: $X
+              patterns:
+                - pattern-not: '"..."'

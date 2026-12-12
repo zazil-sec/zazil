@@ -1,0 +1,162 @@
+# Zazil rules for C# (.NET MAUI, Xamarin): WebView (MASVS-PLATFORM).
+rules:
+  - id: zazil.csharp.webview-file-access
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      The Android WebView lets pages loaded from file:// URLs read other files or any
+      origin. A page or script injected into the WebView can then read the app's
+      private files.
+    metadata:
+      title: WebView allows file access from file URLs
+      severity: high
+      cwe: [CWE-200, CWE-749]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {android: [MASTG-TEST-0252], ios: [MASTG-TEST-0335]}
+      platform: android
+      references:
+        - https://learn.microsoft.com/dotnet/maui/user-interface/handlers/customize
+        - https://developer.android.com/reference/android/webkit/WebSettings#setAllowFileAccessFromFileURLs(boolean)
+      fix: >-
+        Leave file access off (the default) and load local content with
+        WebViewAssetLoader or the MAUI HybridWebView instead of file:// URLs.
+      fix-example: |
+        // Before
+        handler.PlatformView.Settings.AllowFileAccessFromFileURLs = true;
+
+        // After (remove it; it is false by default)
+        handler.PlatformView.Settings.AllowFileAccess = false;
+    pattern-either:
+      - pattern: $S.AllowFileAccessFromFileURLs = true
+      - pattern: $S.AllowUniversalAccessFromFileURLs = true
+      - pattern: $S.SetAllowFileAccessFromFileURLs(true)
+      - pattern: $S.SetAllowUniversalAccessFromFileURLs(true)
+
+  - id: zazil.csharp.webview-mixed-content
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      The Android WebView loads HTTP content inside HTTPS pages, so a network attacker
+      can inject script or replace content.
+    metadata:
+      title: WebView allows mixed (HTTP in HTTPS) content
+      severity: medium
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0237]}
+      platform: android
+      references:
+        - https://developer.android.com/reference/android/webkit/WebSettings#setMixedContentMode(int)
+      fix: >-
+        Keep the default (MixedContentHandling.NeverAllow) and serve every resource over
+        HTTPS.
+      fix-example: |
+        // Before
+        settings.MixedContentMode = MixedContentHandling.AlwaysAllow;
+
+        // After
+        settings.MixedContentMode = MixedContentHandling.NeverAllow;
+    pattern-either:
+      - pattern: $S.MixedContentMode = MixedContentHandling.AlwaysAllow
+      - pattern: $S.MixedContentMode = Android.Webkit.MixedContentHandling.AlwaysAllow
+
+  - id: zazil.csharp.webview-debugging-enabled
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      WebView debugging is turned on outside a DEBUG build: anyone with the device can
+      attach Chrome DevTools and read or change what the WebView shows and stores.
+    metadata:
+      title: WebView debugging enabled in release builds
+      severity: medium
+      cwe: [CWE-489]
+      masvs: [MASVS-RESILIENCE-4]
+      mastg: {android: [MASTG-TEST-0227]}
+      platform: android
+      references:
+        - https://developer.android.com/reference/android/webkit/WebView#setWebContentsDebuggingEnabled(boolean)
+      fix: >-
+        Enable it only in DEBUG builds.
+      fix-example: |
+        // Before
+        Android.Webkit.WebView.SetWebContentsDebuggingEnabled(true);
+
+        // After
+        #if DEBUG
+        Android.Webkit.WebView.SetWebContentsDebuggingEnabled(true);
+        #endif
+    pattern-either:
+      - pattern: WebView.SetWebContentsDebuggingEnabled(true)
+      - pattern: Android.Webkit.WebView.SetWebContentsDebuggingEnabled(true)
+
+  - id: zazil.csharp.webview-javascript-bridge
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      A .NET object is exposed to the WebView's JavaScript. Any script that runs in the
+      WebView (including injected or third-party script) can call it.
+    metadata:
+      title: Native bridge exposed to WebView JavaScript
+      severity: medium
+      cwe: [CWE-749]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {android: [MASTG-TEST-0334], ios: [MASTG-TEST-0376]}
+      references:
+        - https://developer.android.com/develop/ui/views/layout/webapps/native-api-access-jsbridge
+      fix: >-
+        Load only your own HTTPS (or bundled) content in a WebView with a bridge, check
+        the origin of every call, validate its arguments and expose as few methods as
+        possible.
+      fix-example: |
+        // Before
+        webView.AddJavascriptInterface(new JsBridge(), "app");
+
+        // After: restrict navigation to your origin and validate every message
+        webView.SetWebViewClient(new OwnOriginOnlyClient("https://app.example.com"));
+        webView.AddJavascriptInterface(new JsBridge(validator), "app");
+    pattern-either:
+      - pattern: $W.AddJavascriptInterface(...)
+      - pattern: $C.UserContentController.AddScriptMessageHandler(...)
+
+  - id: zazil.csharp.webview-load-html-interpolated
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      The WebView renders HTML built by string interpolation or concatenation. If any
+      part comes from the user, a server or a deep link, it can inject script.
+    metadata:
+      title: WebView loads HTML built from interpolated values
+      severity: medium
+      cwe: [CWE-79]
+      masvs: [MASVS-PLATFORM-2, MASVS-CODE-4]
+      mastg: {ios: [MASTG-TEST-0332]}
+      references:
+        - https://learn.microsoft.com/dotnet/maui/user-interface/controls/webview
+      fix: >-
+        Encode every value with WebUtility.HtmlEncode before putting it in the HTML, or
+        load a static page and pass data through a validated bridge message.
+      fix-example: |
+        // Before
+        webView.Source = new HtmlWebViewSource { Html = $"<h1>{title}</h1>" };
+
+        // After
+        webView.Source = new HtmlWebViewSource { Html = $"<h1>{WebUtility.HtmlEncode(title)}</h1>" };
+    patterns:
+      - pattern-either:
+          - pattern: 'new HtmlWebViewSource { ..., Html = $H, ... }'
+          - pattern: $S.Html = $H
+          - pattern: $W.LoadData($H, ...)
+          - pattern: $W.LoadDataWithBaseURL($B, $H, ...)
+          - pattern: $W.LoadHtmlString($H, ...)
+      - metavariable-pattern:
+          metavariable: $H
+          pattern-either:
+            - pattern: $"...{$X}..."
+            - pattern: '"..." + $X'
+            - pattern: $X + "..."
+            - pattern: string.Format(...)
+      - metavariable-pattern:
+          metavariable: $H
+          patterns:
+            - pattern-not: $"...{WebUtility.HtmlEncode($X)}..."
+            - pattern-not: $"...{HttpUtility.HtmlEncode($X)}..."

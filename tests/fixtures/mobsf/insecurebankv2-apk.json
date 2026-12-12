@@ -1,0 +1,291 @@
+{
+ "version": "v4.7.2",
+ "file_name": "InsecureBankv2.apk",
+ "app_name": "InsecureBankv2",
+ "app_type": "apk",
+ "package_name": "com.android.insecurebankv2",
+ "version_name": "1.0",
+ "sha256": "b18af2a0e44d7634bbcdf93664d9c78a2695e050393fcfbb5e8b91f902d194a4",
+ "certificate_analysis": {
+  "certificate_findings": [
+   [
+    "info",
+    "Application is signed with a code signing certificate",
+    "Signed Application"
+   ],
+   [
+    "high",
+    "Application is signed with v1 signature scheme, making it vulnerable to Janus vulnerability on Android 5.0-8.0, if signed only with v1 signature scheme. Applications running on Android 5.0-7.0 signed with v1, and v2/v3 scheme is also vulnerable.",
+    "Application vulnerable to Janus Vulnerability"
+   ]
+  ],
+  "certificate_summary": {
+   "high": 1,
+   "warning": 0,
+   "info": 1
+  }
+ },
+ "manifest_analysis": {
+  "manifest_findings": [
+   {
+    "rule": "vulnerable_os_version",
+    "title": "App can be installed on a vulnerable unpatched Android version 4.0.3-4.0.4, [minSdk=15]",
+    "severity": "high",
+    "description": "This application can be installed on an older version of android that has multiple unfixed vulnerabilities. These devices won't receive reasonable security updates from Google. Support an Android version => 10, API 29 to receive reasonable security updates.",
+    "name": "App can be installed on a vulnerable unpatched Android version 4.0.3-4.0.4, [minSdk=15]",
+    "component": [
+     "4.0.3-4.0.4",
+     "15"
+    ]
+   },
+   {
+    "rule": "app_is_debuggable",
+    "title": "Debug Enabled For App [android:debuggable=true]",
+    "severity": "high",
+    "description": "Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes.",
+    "name": "Debug Enabled For App [android:debuggable=true]",
+    "component": []
+   },
+   {
+    "rule": "app_allowbackup",
+    "title": "Application Data can be Backed up [android:allowBackup=true]",
+    "severity": "warning",
+    "description": "This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device.",
+    "name": "Application Data can be Backed up [android:allowBackup=true]",
+    "component": []
+   },
+   {
+    "rule": "task_hijacking2",
+    "title": "Activity (com.android.insecurebankv2.PostLogin) is vulnerable to StrandHogg 2.0",
+    "severity": "high",
+    "description": "Activity is found to be vulnerable to StrandHogg 2.0 task hijacking vulnerability. When vulnerable, it is possible for other applications to place a malicious activity on top of the activity stack of the vulnerable application. This makes the application an easy target for phishing attacks. The vulnerability can be remediated by setting the launch mode attribute to \"singleInstance\" and by setting an empty taskAffinity (taskAffinity=\"\"). You can also update the target SDK version (22) of the app to 29 or higher to fix this issue at platform level.",
+    "name": "Activity (com.android.insecurebankv2.PostLogin) is vulnerable to StrandHogg 2.0",
+    "component": [
+     "com.android.insecurebankv2.PostLogin"
+    ]
+   },
+   {
+    "rule": "explicitly_exported",
+    "title": "Activity (com.android.insecurebankv2.PostLogin) is not Protected. [android:exported=true]",
+    "severity": "warning",
+    "description": "An Activity is found to be shared with other apps on the device therefore leaving it accessible to any other application on the device.",
+    "name": "Activity com.android.insecurebankv2.PostLogin is not Protected. [android:exported=true]",
+    "component": [
+     "Activity",
+     "com.android.insecurebankv2.PostLogin"
+    ]
+   },
+   {
+    "rule": "task_hijacking2",
+    "title": "Activity (com.android.insecurebankv2.DoTransfer) is vulnerable to StrandHogg 2.0",
+    "severity": "high",
+    "description": "Activity is found to be vulnerable to StrandHogg 2.0 task hijacking vulnerability. When vulnerable, it is possible for other applications to place a malicious activity on top of the activity stack of the vulnerable application. This makes the application an easy target for phishing attacks. The vulnerability can be remediated by setting the launch mode attribute to \"singleInstance\" and by setting an empty taskAffinity (taskAffinity=\"\"). You can also update the target SDK version (22) of the app to 29 or higher to fix this issue at platform level.",
+    "name": "Activity (com.android.insecurebankv2.DoTransfer) is vulnerable to StrandHogg 2.0",
+    "component": [
+     "com.android.insecurebankv2.DoTransfer"
+    ]
+   },
+   {
+    "rule": "explicitly_exported",
+    "title": "Activity (com.android.insecurebankv2.DoTransfer) is not Protected. [android:exported=true]",
+    "severity": "warning",
+    "description": "An Activity is found to be shared with other apps on the device therefore leaving it accessible to any other application on the device.",
+    "name": "Activity com.android.insecurebankv2.DoTransfer is not Protected. [android:exported=true]",
+    "component": [
+     "Activity",
+     "com.android.insecurebankv2.DoTransfer"
+    ]
+   },
+   {
+    "rule": "task_hijacking2",
+    "title": "Activity (com.android.insecurebankv2.ViewStatement) is vulnerable to StrandHogg 2.0",
+    "severity": "high",
+    "description": "Activity is found to be vulnerable to StrandHogg 2.0 task hijacking vulnerability. When vulnerable, it is possible for other applications to place a malicious activity on top of the activity stack of the vulnerable application. This makes the application an easy target for phishing attacks. The vulnerability can be remediated by setting the launch mode attribute to \"singleInstance\" and by setting an empty taskAffinity (taskAffinity=\"\"). You can also update the target SDK version (22) of the app to 29 or higher to fix this issue at platform level.",
+    "name": "Activity (com.android.insecurebankv2.ViewStatement) is vulnerable to StrandHogg 2.0",
+    "component": [
+     "com.android.insecurebankv2.ViewStatement"
+    ]
+   },
+   {
+    "rule": "explicitly_exported",
+    "title": "Activity (com.android.insecurebankv2.ViewStatement) is not Protected. [android:exported=true]",
+    "severity": "warning",
+    "description": "An Activity is found to be shared with other apps on the device therefore leaving it accessible to any other application on the device.",
+    "name": "Activity com.android.insecurebankv2.ViewStatement is not Protected. [android:exported=true]",
+    "component": [
+     "Activity",
+     "com.android.insecurebankv2.ViewStatement"
+    ]
+   },
+   {
+    "rule": "explicitly_exported",
+    "title": "Content Provider (com.android.insecurebankv2.TrackUserContentProvider) is not Protected. [android:exported=true]",
+    "severity": "warning",
+    "description": "A Content Provider is found to be shared with other apps on the device therefore leaving it accessible to any other application on the device.",
+    "name": "Content Provider com.android.insecurebankv2.TrackUserContentProvider is not Protected. [android:exported=true]",
+    "component": [
+     "Content Provider",
+     "com.android.insecurebankv2.TrackUserContentProvider"
+    ]
+   },
+   {
+    "rule": "explicitly_exported",
+    "title": "Broadcast Receiver (com.android.insecurebankv2.MyBroadCastReceiver) is not Protected. [android:exported=true]",
+    "severity": "warning",
+    "description": "A Broadcast Receiver is found to be shared with other apps on the device therefore leaving it accessible to any other application on the device.",
+    "name": "Broadcast Receiver com.android.insecurebankv2.MyBroadCastReceiver is not Protected. [android:exported=true]",
+    "component": [
+     "Broadcast Receiver",
+     "com.android.insecurebankv2.MyBroadCastReceiver"
+    ]
+   },
+   {
+    "rule": "task_hijacking2",
+    "title": "Activity (com.android.insecurebankv2.ChangePassword) is vulnerable to StrandHogg 2.0",
+    "severity": "high",
+    "description": "Activity is found to be vulnerable to StrandHogg 2.0 task hijacking vulnerability. When vulnerable, it is possible for other applications to place a malicious activity on top of the activity stack of the vulnerable application. This makes the application an easy target for phishing attacks. The vulnerability can be remediated by setting the launch mode attribute to \"singleInstance\" and by setting an empty taskAffinity (taskAffinity=\"\"). You can also update the target SDK version (22) of the app to 29 or higher to fix this issue at platform level.",
+    "name": "Activity (com.android.insecurebankv2.ChangePassword) is vulnerable to StrandHogg 2.0",
+    "component": [
+     "com.android.insecurebankv2.ChangePassword"
+    ]
+   },
+   {
+    "rule": "explicitly_exported",
+    "title": "Activity (com.android.insecurebankv2.ChangePassword) is not Protected. [android:exported=true]",
+    "severity": "warning",
+    "description": "An Activity is found to be shared with other apps on the device therefore leaving it accessible to any other application on the device.",
+    "name": "Activity com.android.insecurebankv2.ChangePassword is not Protected. [android:exported=true]",
+    "component": [
+     "Activity",
+     "com.android.insecurebankv2.ChangePassword"
+    ]
+   }
+  ],
+  "manifest_summary": {
+   "high": 6,
+   "warning": 7,
+   "info": 0,
+   "suppressed": 0
+  }
+ },
+ "network_security": {
+  "network_findings": [],
+  "network_summary": {}
+ },
+ "binary_analysis": [],
+ "code_analysis": {
+  "findings": {},
+  "summary": {}
+ },
+ "js_analysis": {
+  "frameworks": [],
+  "hermes": {},
+  "findings": {},
+  "summary": {}
+ },
+ "permissions": {
+  "android.permission.INTERNET": {
+   "status": "normal",
+   "info": "full Internet access",
+   "description": "Allows an application to create network sockets."
+  },
+  "android.permission.WRITE_EXTERNAL_STORAGE": {
+   "status": "dangerous",
+   "info": "read/modify/delete external storage contents",
+   "description": "Allows an application to write to external storage."
+  },
+  "android.permission.SEND_SMS": {
+   "status": "dangerous",
+   "info": "send SMS messages",
+   "description": "Allows application to send SMS messages. Malicious applications may cost you money by sending messages without your confirmation."
+  },
+  "android.permission.USE_CREDENTIALS": {
+   "status": "dangerous",
+   "info": "use the authentication credentials of an account",
+   "description": "Allows an application to request authentication tokens."
+  },
+  "android.permission.GET_ACCOUNTS": {
+   "status": "dangerous",
+   "info": "list accounts",
+   "description": "Allows access to the list of accounts in the Accounts Service."
+  },
+  "android.permission.READ_PROFILE": {
+   "status": "dangerous",
+   "info": "read the user's personal profile data",
+   "description": "Allows an application to read the user's personal profile data."
+  },
+  "android.permission.READ_CONTACTS": {
+   "status": "dangerous",
+   "info": "read contact data",
+   "description": "Allows an application to read all of the contact (address) data stored on your phone. Malicious applications can use this to send your data to other people."
+  },
+  "android.permission.ACCESS_NETWORK_STATE": {
+   "status": "normal",
+   "info": "view network status",
+   "description": "Allows an application to view the status of all networks."
+  },
+  "android.permission.ACCESS_COARSE_LOCATION": {
+   "status": "dangerous",
+   "info": "coarse (network-based) location",
+   "description": "Access coarse location sources, such as the mobile network database, to determine an approximate phone location, where available. Malicious applications can use this to determine approximately where you are."
+  }
+ },
+ "file_analysis": [],
+ "firebase_urls": [],
+ "domains": {},
+ "trackers": {
+  "detected_trackers": 3,
+  "total_trackers": 432,
+  "trackers": [
+   {
+    "name": "Google AdMob",
+    "categories": "Advertisement",
+    "url": "https://reports.exodus-privacy.eu.org/trackers/312"
+   },
+   {
+    "name": "Google Analytics",
+    "categories": "Analytics",
+    "url": "https://reports.exodus-privacy.eu.org/trackers/48"
+   },
+   {
+    "name": "Google Tag Manager",
+    "categories": "Analytics",
+    "url": "https://reports.exodus-privacy.eu.org/trackers/105"
+   }
+  ]
+ },
+ "secrets": [
+  "\"redacted_0\" : \"x\"",
+  "\"redacted_1\" : \"x\"",
+  "\"redacted_2\" : \"x\"",
+  "\"redacted_3\" : \"x\"",
+  "\"redacted_4\" : \"x\"",
+  "\"redacted_5\" : \"x\"",
+  "\"redacted_6\" : \"x\"",
+  "\"redacted_7\" : \"x\"",
+  "\"redacted_8\" : \"x\"",
+  "\"redacted_9\" : \"x\"",
+  "\"redacted_10\" : \"x\"",
+  "\"redacted_11\" : \"x\"",
+  "\"redacted_12\" : \"x\"",
+  "\"redacted_13\" : \"x\"",
+  "\"redacted_14\" : \"x\"",
+  "\"redacted_15\" : \"x\"",
+  "\"redacted_16\" : \"x\"",
+  "\"redacted_17\" : \"x\"",
+  "\"redacted_18\" : \"x\"",
+  "\"redacted_19\" : \"x\"",
+  "\"redacted_20\" : \"x\"",
+  "\"redacted_21\" : \"x\"",
+  "\"redacted_22\" : \"x\"",
+  "\"redacted_23\" : \"x\"",
+  "\"redacted_24\" : \"x\""
+ ],
+ "_scorecard_counts": {
+  "high": 7,
+  "warning": 9,
+  "info": 0,
+  "hotspot": 1,
+  "secure": 0
+ }
+}

@@ -1,0 +1,474 @@
+{
+ "errors": [],
+ "mobsfscan_version": "1.2.0",
+ "results": {
+  "android_certificate_pinning": {
+   "metadata": {
+    "cwe": "CWE-295: Improper Certificate Validation",
+    "description": "This app does not use a TLS/SSL certificate or public key pinning in code to detect or prevent MITM attacks in secure communication channel. Please verify if pinning is enabled in `network_security_config.xml`.",
+    "masvs": "MSTG-NETWORK-4",
+    "owasp-mobile": "M3: Insecure Communication",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05g-Testing-Network-Communication.md#testing-custom-certificate-stores-and-certificate-pinning-mstg-network-4",
+    "severity": "INFO"
+   }
+  },
+  "android_certificate_transparency": {
+   "metadata": {
+    "cwe": "CWE-295: Improper Certificate Validation",
+    "description": "This app does not enforce TLS Certificate Transparency that helps to detect SSL certificates that have been mistakenly issued by a certificate authority or maliciously acquired from an otherwise unimpeachable certificate authority.",
+    "masvs": "MSTG-NETWORK-4",
+    "owasp-mobile": "M3: Insecure Communication",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05g-Testing-Network-Communication.md#testing-custom-certificate-stores-and-certificate-pinning-mstg-network-4",
+    "severity": "INFO"
+   }
+  },
+  "android_detect_tapjacking": {
+   "metadata": {
+    "cwe": "CWE-200: Information Exposure",
+    "description": "This app does not have capabilities to prevent tapjacking attacks. An attacker can hijack the user's taps and tricks him into performing some critical operations that he did not intend to.",
+    "masvs": "MSTG-PLATFORM-9",
+    "owasp-mobile": "M1: Improper Platform Usage",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05h-Testing-Platform-Interaction.md#testing-for-overlay-attacks-mstg-platform-9",
+    "severity": "INFO"
+   }
+  },
+  "android_layout_sensitive_input_keyboard_cache": {
+   "files": [
+    {
+     "file_path": "InsecureBankv2/app/src/main/res/layout/activity_change_password.xml",
+     "match_lines": [
+      1,
+      1
+     ],
+     "match_position": [
+      1,
+      1
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "InsecureBankv2/app/src/main/res/layout/activity_log_main.xml",
+     "match_lines": [
+      1,
+      1
+     ],
+     "match_position": [
+      1,
+      1
+     ],
+     "match_string": "<removed>"
+    }
+   ],
+   "metadata": {
+    "cwe": "cwe-524",
+    "description": "A sensitive input field is configured without a password input type or textNoSuggestions. Disable suggestions for sensitive input to reduce exposure through keyboard learning and suggestion history.",
+    "masvs": "storage-5",
+    "owasp-mobile": "m1",
+    "reference": "https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0005/",
+    "severity": "WARNING"
+   }
+  },
+  "android_logging": {
+   "files": [
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/ChangePassword.java",
+     "match_lines": [
+      86,
+      86
+     ],
+     "match_position": [
+      3,
+      46
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/ChangePassword.java",
+     "match_lines": [
+      165,
+      165
+     ],
+     "match_position": [
+      37,
+      79
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/DoTransfer.java",
+     "match_lines": [
+      200,
+      200
+     ],
+     "match_position": [
+      9,
+      191
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/DoTransfer.java",
+     "match_lines": [
+      220,
+      220
+     ],
+     "match_position": [
+      29,
+      189
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/MyBroadCastReceiver.java",
+     "match_lines": [
+      39,
+      39
+     ],
+     "match_position": [
+      17,
+      119
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/ViewStatement.java",
+     "match_lines": [
+      32,
+      32
+     ],
+     "match_position": [
+      3,
+      46
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "wip-attackercode/SniffIntents/app/src/main/java/com/android/dns/sniffintents/MyReceiver.java",
+     "match_lines": [
+      26,
+      26
+     ],
+     "match_position": [
+      17,
+      56
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "wip-attackercode/SniffIntents/app/src/main/java/com/android/dns/sniffintents/MyReceiver.java",
+     "match_lines": [
+      27,
+      27
+     ],
+     "match_position": [
+      17,
+      56
+     ],
+     "match_string": "<removed>"
+    }
+   ],
+   "metadata": {
+    "cwe": "CWE-532: Insertion of Sensitive Information into Log File",
+    "description": "The App logs information. Please ensure that sensitive information is never logged.",
+    "masvs": "MSTG-STORAGE-3",
+    "owasp-mobile": "M1: Improper Platform Usage",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05d-Testing-Data-Storage.md#logs",
+    "severity": "INFO"
+   }
+  },
+  "android_manifest_allow_backup": {
+   "files": [
+    {
+     "file_path": "InsecureBankv2/app/src/main/AndroidManifest.xml",
+     "match_lines": [
+      1,
+      1
+     ],
+     "match_position": [
+      1,
+      1
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "wip-attackercode/ExploitAES/app/src/main/AndroidManifest.xml",
+     "match_lines": [
+      1,
+      1
+     ],
+     "match_position": [
+      1,
+      1
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "wip-attackercode/SniffIntents/app/src/main/AndroidManifest.xml",
+     "match_lines": [
+      1,
+      1
+     ],
+     "match_position": [
+      1,
+      1
+     ],
+     "match_string": "<removed>"
+    }
+   ],
+   "metadata": {
+    "cwe": "cwe-921",
+    "description": "This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device.",
+    "masvs": "storage-8",
+    "owasp-mobile": "m1",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05d-Testing-Data-Storage.md#static-analysis-7",
+    "severity": "WARNING"
+   }
+  },
+  "android_prevent_screenshot": {
+   "metadata": {
+    "cwe": "CWE-200: Information Exposure",
+    "description": "This app does not have capabilities to prevent against Screenshots from Recent Task History/ Now On Tap etc.",
+    "masvs": "MSTG-STORAGE-9",
+    "owasp-mobile": "M2: Insecure Data Storage",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05d-Testing-Data-Storage.md#finding-sensitive-information-in-auto-generated-screenshots-mstg-storage-9",
+    "severity": "INFO"
+   }
+  },
+  "android_root_detection": {
+   "metadata": {
+    "cwe": "CWE-919: Weaknesses in Mobile Applications",
+    "description": "This app does not have root detection capabilities. Running a sensitive application on a rooted device questions the device integrity and affects users data.",
+    "masvs": "MSTG-RESILIENCE-1",
+    "owasp-mobile": "M8: Code Tampering",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05j-Testing-Resiliency-Against-Reverse-Engineering.md#testing-root-detection-mstg-resilience-1",
+    "severity": "INFO"
+   }
+  },
+  "android_safetynet_api": {
+   "metadata": {
+    "cwe": "CWE-353: Missing Support for Integrity Check",
+    "description": "This app does not uses SafetyNet Attestation API that provides cryptographically-signed attestation, assessing the device's integrity. This check helps to ensure that the servers are interacting with the genuine app running on a genuine Android device. ",
+    "masvs": "MSTG-RESILIENCE-1",
+    "owasp-mobile": "M8: Code Tampering",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05j-Testing-Resiliency-Against-Reverse-Engineering.md#testing-root-detection-mstg-resilience-1",
+    "severity": "INFO"
+   }
+  },
+  "android_task_hijacking2": {
+   "files": [
+    {
+     "file_path": "InsecureBankv2/app/src/main/AndroidManifest.xml",
+     "match_lines": [
+      1,
+      1
+     ],
+     "match_position": [
+      1,
+      1
+     ],
+     "match_string": "<removed>"
+    }
+   ],
+   "metadata": {
+    "cwe": "cwe-1021",
+    "description": "Activity is found to be vulnerable to StrandHogg 2.0 task hijacking vulnerability. When vulnerable, it is possible for other applications to place a malicious activity on top of the activity stack of the vulnerable application. This makes the application an easy target for phishing attacks. The vulnerability can be remediated by setting the launch mode attribute to \"singleInstance\" and by setting an empty taskAffinity (taskAffinity=\"\"). You can also update the target SDK version (26) of the app to 29 or higher to fix this issue at platform level.",
+    "masvs": "platform-1",
+    "owasp-mobile": "m1",
+    "reference": "https://github.com/OWASP/owasp-mastg/blob/master/Document/0x05a-Platform-Overview.md",
+    "severity": "ERROR"
+   }
+  },
+  "cbc_padding_oracle": {
+   "files": [
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/CryptoClass.java",
+     "match_lines": [
+      55,
+      55
+     ],
+     "match_position": [
+      12,
+      54
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/CryptoClass.java",
+     "match_lines": [
+      77,
+      77
+     ],
+     "match_position": [
+      19,
+      61
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "wip-attackercode/ExploitAES/app/src/main/java/com/android/dns/exploitaes/MainActivity.java",
+     "match_lines": [
+      115,
+      115
+     ],
+     "match_position": [
+      25,
+      67
+     ],
+     "match_string": "<removed>"
+    }
+   ],
+   "metadata": {
+    "cwe": "CWE-649: Reliance on Obfuscation or Encryption of Security-Relevant Inputs without Integrity Checking",
+    "description": "The App uses the encryption mode CBC with PKCS5/PKCS7 padding. This configuration is vulnerable to padding oracle attacks.",
+    "masvs": "MSTG-CRYPTO-3",
+    "owasp-mobile": "M5: Insufficient Cryptography",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x04g-Testing-Cryptography.md#padding-oracle-attacks-due-to-weaker-padding-or-block-operation-implementations",
+    "severity": "ERROR"
+   }
+  },
+  "default_http_client_tls": {
+   "files": [
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/ChangePassword.java",
+     "match_lines": [
+      128,
+      128
+     ],
+     "match_position": [
+      28,
+      51
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/DoLogin.java",
+     "match_lines": [
+      116,
+      116
+     ],
+     "match_position": [
+      28,
+      51
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/DoTransfer.java",
+     "match_lines": [
+      131,
+      131
+     ],
+     "match_position": [
+      28,
+      51
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/DoTransfer.java",
+     "match_lines": [
+      262,
+      262
+     ],
+     "match_position": [
+      28,
+      51
+     ],
+     "match_string": "<removed>"
+    }
+   ],
+   "metadata": {
+    "cwe": "CWE-757: Selection of Less-Secure Algorithm During Negotiation",
+    "description": "DefaultHTTPClient() with default constructor is not compatible with TLS 1.2.",
+    "masvs": "MSTG-NETWORK-2",
+    "owasp-mobile": "M3: Insecure Communication",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x04f-Testing-Network-Communication.md#verifying-data-encryption-on-the-network-mstg-network-1-and-mstg-network-2",
+    "severity": "WARNING"
+   }
+  },
+  "hardcoded_api_key": {
+   "files": [
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/CryptoClass.java",
+     "match_lines": [
+      25,
+      25
+     ],
+     "match_position": [
+      2,
+      49
+     ],
+     "match_string": "<removed>"
+    },
+    {
+     "file_path": "wip-attackercode/ExploitAES/app/src/main/java/com/android/dns/exploitaes/MainActivity.java",
+     "match_lines": [
+      39,
+      39
+     ],
+     "match_position": [
+      9,
+      63
+     ],
+     "match_string": "<removed>"
+    }
+   ],
+   "metadata": {
+    "cwe": "CWE-798: Use of Hard-coded Credentials",
+    "description": "A hardcoded Key is identified.",
+    "masvs": "MSTG-STORAGE-14",
+    "owasp-mobile": "M9: Reverse Engineering",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05d-Testing-Data-Storage.md#storing-a-key---example",
+    "severity": "WARNING"
+   }
+  },
+  "hardcoded_password": {
+   "files": [
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/ChangePassword.java",
+     "match_lines": [
+      61,
+      62
+     ],
+     "match_position": [
+      5,
+      67
+     ],
+     "match_string": "<removed>"
+    }
+   ],
+   "metadata": {
+    "cwe": "CWE-798: Use of Hard-coded Credentials",
+    "description": "A hardcoded password in plain text is identified.",
+    "masvs": "MSTG-STORAGE-14",
+    "owasp-mobile": "M9: Reverse Engineering",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05d-Testing-Data-Storage.md#storing-a-key---example",
+    "severity": "WARNING"
+   }
+  },
+  "world_readable": {
+   "files": [
+    {
+     "file_path": "InsecureBankv2/app/src/main/java/com/android/insecurebankv2/MyBroadCastReceiver.java",
+     "match_lines": [
+      29,
+      29
+     ],
+     "match_position": [
+      84,
+      111
+     ],
+     "match_string": "<removed>"
+    }
+   ],
+   "metadata": {
+    "cwe": "CWE-276: Incorrect Default Permissions",
+    "description": "The file is World Readable. Any App can read from the file.",
+    "masvs": "MSTG-STORAGE-2",
+    "owasp-mobile": "M2: Insecure Data Storage",
+    "reference": "https://github.com/MobSF/owasp-mstg/blob/master/Document/0x05d-Testing-Data-Storage.md#testing-local-storage-for-sensitive-data-mstg-storage-1-and-mstg-storage-2",
+    "severity": "WARNING"
+   }
+  }
+ }
+}

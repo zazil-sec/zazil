@@ -1,0 +1,136 @@
+# Zazil rules for Cordova / Ionic-Cordova configuration (config.xml) and the
+# Content-Security-Policy of the app's index.html.
+rules:
+  - id: zazil.hybrid.cordova-access-origin-wildcard
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["config.xml"]
+    message: >-
+      <access origin="*"> lets the app's JavaScript make requests to any server, so
+      injected script can send the app's data anywhere.
+    metadata:
+      title: Cordova network access allowed to any origin
+      severity: medium
+      cwe: [CWE-942]
+      masvs: [MASVS-PLATFORM-2, MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0252], ios: [MASTG-TEST-0332]}
+      references:
+        - https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/index.html
+      fix: >-
+        Replace the wildcard with the HTTPS origins the app talks to.
+      fix-example: |
+        <!-- Before -->
+        <access origin="*" />
+
+        <!-- After -->
+        <access origin="https://api.example.com" />
+    pattern-regex: <access\s+[^>]*origin\s*=\s*["']\*["']
+
+  - id: zazil.hybrid.cordova-allow-navigation-wildcard
+    languages: [regex]
+    severity: ERROR
+    paths:
+      include: ["config.xml"]
+    message: >-
+      <allow-navigation> accepts any URL: a link or redirect can load a foreign site
+      inside the app's WebView, where it can call every installed Cordova plugin.
+    metadata:
+      title: Cordova WebView may navigate to any URL
+      severity: high
+      cwe: [CWE-942]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {android: [MASTG-TEST-0252], ios: [MASTG-TEST-0332]}
+      references:
+        - https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/index.html
+      fix: >-
+        Allow navigation only to the app's own HTTPS pages; open other links with
+        <allow-intent> (system browser) or the InAppBrowser.
+      fix-example: |
+        <!-- Before -->
+        <allow-navigation href="*" />
+
+        <!-- After -->
+        <allow-navigation href="https://app.example.com/*" />
+    pattern-regex: <allow-navigation\s+[^>]*href\s*=\s*["'](\*|\*://\*/?\*?|https?://\*/?\*?|data:\*|http://\*\.[^"']*)["']
+
+  - id: zazil.hybrid.cordova-insecure-file-mode
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["config.xml"]
+    message: >-
+      AndroidInsecureFileModeEnabled serves the app from file:// again, which lets any
+      page loaded in the WebView read local files and weakens the same-origin policy.
+    metadata:
+      title: Cordova serves the app from file:// (insecure file mode)
+      severity: medium
+      platform: android
+      cwe: [CWE-200, CWE-749]
+      masvs: [MASVS-PLATFORM-2]
+      mastg: {android: [MASTG-TEST-0252]}
+      references:
+        - https://cordova.apache.org/announcements/2021/07/20/cordova-android-10.0.0.html
+      fix: >-
+        Remove the preference so cordova-android serves the app from
+        https://localhost (WebViewAssetLoader).
+      fix-example: |
+        <!-- Remove -->
+        <preference name="AndroidInsecureFileModeEnabled" value="true" />
+    pattern-regex: <preference\s+[^>]*name\s*=\s*["']AndroidInsecureFileModeEnabled["'][^>]*value\s*=\s*["']true["']
+
+  - id: zazil.hybrid.cordova-cleartext-traffic
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["config.xml"]
+    message: >-
+      config.xml turns on android:usesCleartextTraffic, so the app may send data over
+      plain HTTP.
+    metadata:
+      title: Cordova app allows cleartext HTTP traffic
+      severity: medium
+      platform: android
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0237]}
+      references:
+        - https://cordova.apache.org/docs/en/latest/config_ref/index.html#edit-config
+      fix: >-
+        Remove the edit-config that sets usesCleartextTraffic and use HTTPS everywhere.
+      fix-example: |
+        <!-- Remove -->
+        <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
+            <application android:usesCleartextTraffic="true" />
+        </edit-config>
+    pattern-regex: android:usesCleartextTraffic\s*=\s*["']true["']
+
+  - id: zazil.hybrid.weak-content-security-policy
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["*.html"]
+    message: >-
+      The page's Content-Security-Policy allows 'unsafe-eval' or loading scripts from any
+      host. In a hybrid app that turns any injection into code that runs with access to
+      every native plugin.
+    metadata:
+      title: Weak Content-Security-Policy in a hybrid app page
+      severity: medium
+      cwe: [CWE-693, CWE-79]
+      masvs: [MASVS-PLATFORM-2, MASVS-CODE-4]
+      mastg: {ios: [MASTG-TEST-0332]}
+      references:
+        - https://cordova.apache.org/docs/en/latest/guide/appdev/security/index.html#content-security-policy
+        - https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
+      fix: >-
+        Remove 'unsafe-eval' and wildcards from default-src and script-src; list the
+        hosts the app needs instead.
+      fix-example: |
+        <!-- Before -->
+        <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval'">
+
+        <!-- After -->
+        <meta http-equiv="Content-Security-Policy"
+              content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.example.com; img-src 'self' data:">
+    pattern-regex: (?i)http-equiv\s*=\s*["']Content-Security-Policy["'][^>]*content\s*=\s*["'][^"']*((default|script)-src[^;"']*(\s\*[\s;"']|'unsafe-eval'))

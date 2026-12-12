@@ -1,0 +1,75 @@
+# Zazil rules for C# (.NET MAUI, Xamarin): data storage (MASVS-STORAGE).
+rules:
+  - id: zazil.csharp.preferences-sensitive-data
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      Sensitive value stored with Preferences (.NET MAUI / Xamarin.Essentials), which
+      writes it in clear text to SharedPreferences on Android and NSUserDefaults on iOS.
+      It ends up in backups and is readable on rooted or jailbroken devices.
+    metadata:
+      title: Sensitive data stored unencrypted in Preferences
+      severity: medium
+      cwe: [CWE-312, CWE-922]
+      masvs: [MASVS-STORAGE-1]
+      mastg: {android: [MASTG-TEST-0207], ios: [MASTG-TEST-0300]}
+      references:
+        - https://learn.microsoft.com/dotnet/maui/platform-integration/storage/preferences
+        - https://learn.microsoft.com/dotnet/maui/platform-integration/storage/secure-storage
+      fix: >-
+        Store tokens, passwords, keys and PINs with SecureStorage (Keychain on iOS,
+        Keystore-encrypted preferences on Android). Keep Preferences for non-sensitive
+        settings only, and remove the old value on upgrade.
+      fix-example: |
+        // Before
+        Preferences.Default.Set("auth_token", token);
+
+        // After
+        await SecureStorage.Default.SetAsync("auth_token", token);
+        Preferences.Default.Remove("auth_token");
+    patterns:
+      - pattern-either:
+          - pattern: Preferences.Set($K, $V, ...)
+          - pattern: Preferences.Default.Set($K, $V, ...)
+          - pattern: $P.Set($K, $V, ...)
+      - pattern-not: $P.Set($K, "...", ...)
+      - pattern-not: $P.Set($K, true, ...)
+      - pattern-not: $P.Set($K, false, ...)
+      - metavariable-regex:
+          metavariable: $K
+          regex: (?i).*(passw|passwd|pwd|token|secret|api_?key|apikey|private_?key|credential|session|jwt|\bpin(code)?\b|_pin|otp|cvv|card_?number|ssn|refresh|bearer|auth|mnemonic|seed_?phrase)
+      - metavariable-regex:
+          metavariable: $P
+          regex: (?i)^(Preferences(\.Default)?|_?\w*preferences)$
+
+  - id: zazil.csharp.clipboard-sensitive-data
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      A secret is copied to the system clipboard, where other apps (and on iOS the
+      Universal Clipboard on the user's other devices) can read it.
+    metadata:
+      title: Sensitive data copied to the clipboard
+      severity: low
+      cwe: [CWE-200]
+      masvs: [MASVS-PLATFORM-1, MASVS-STORAGE-2]
+      mastg: {ios: [MASTG-TEST-0276, MASTG-TEST-0278]}
+      references:
+        - https://learn.microsoft.com/dotnet/maui/platform-integration/data/clipboard
+      fix: >-
+        Do not offer copying for passwords, tokens or keys. If it is needed, clear the
+        clipboard after a short time.
+      fix-example: |
+        // Before
+        await Clipboard.Default.SetTextAsync(password);
+
+        // After: show the value instead, or clear it soon after copying
+        await Clipboard.Default.SetTextAsync(recoveryCode);
+        _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ => Clipboard.Default.SetTextAsync(null));
+    patterns:
+      - pattern-either:
+          - pattern: Clipboard.SetTextAsync($V)
+          - pattern: Clipboard.Default.SetTextAsync($V)
+      - metavariable-regex:
+          metavariable: $V
+          regex: (?i).*(passw|passwd|pwd|token|secret|api_?key|private_?key|credential|jwt|\bpin\b|otp|cvv|mnemonic|seed_?phrase)

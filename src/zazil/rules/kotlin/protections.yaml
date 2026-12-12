@@ -1,0 +1,55 @@
+# Zazil "protection present" rules for Kotlin Multiplatform.
+#
+# These are not findings. mobsfscan looks for iOS protections (pinning, jailbreak
+# detection) in Swift/Objective-C only, so a KMP app that does them in iosMain
+# Kotlin is reported as missing them. When one of these rules matches, Zazil drops
+# the matching mobsfscan "missing" finding and records where the protection was
+# found (metadata.provides names the protection).
+rules:
+  - id: zazil.kotlin.protection.certificate-pinning
+    languages: [kotlin]
+    severity: INFO
+    message: Certificate pinning set up in Kotlin (Ktor or OkHttp CertificatePinner).
+    metadata:
+      kind: protection
+      provides: certificate-pinning
+    pattern-either:
+      - pattern: CertificatePinner.Builder()
+      - pattern: handleChallenge($PINNER)
+
+  - id: zazil.kotlin.protection.screenshot-prevention
+    languages: [kotlin]
+    severity: INFO
+    message: Screenshot / screen recording protection set from Kotlin.
+    metadata:
+      kind: protection
+      provides: screenshot-prevention
+    pattern-either:
+      - pattern: WindowManager.LayoutParams.FLAG_SECURE
+      - pattern: FLAG_SECURE
+
+  - id: zazil.kotlin.protection.root-detection
+    languages: [kotlin]
+    severity: INFO
+    message: Root / jailbreak detection in Kotlin.
+    metadata:
+      kind: protection
+      provides: root-detection
+    pattern-either:
+      - pattern: Talsec.start(...)
+      - pattern: RootBeer($C).isRooted
+      - pattern: RootBeer($C).isRooted()
+      - pattern: $F.fileExistsAtPath("/Applications/Cydia.app")
+      - pattern: $F.fileExistsAtPath("/bin/bash")
+
+  - id: zazil.kotlin.protection.device-integrity
+    languages: [kotlin]
+    severity: INFO
+    message: Play Integrity / App Attest check in Kotlin.
+    metadata:
+      kind: protection
+      provides: device-integrity
+    pattern-either:
+      - pattern: IntegrityManagerFactory.create(...)
+      - pattern: IntegrityManagerFactory.createStandard(...)
+      - pattern: DCAppAttestService.sharedService

@@ -1,0 +1,124 @@
+# Zazil rules for .NET MAUI / Xamarin Android settings set in C# attributes
+# ([Application(...)], [assembly: Application(...)]): they become the generated
+# AndroidManifest.xml, which is not in the source tree for mobsfscan to read.
+rules:
+  - id: zazil.csharp.android-debuggable
+    languages: [regex]
+    severity: ERROR
+    paths:
+      include: ["*.cs"]
+    message: >-
+      [Application(Debuggable = true)] makes every build debuggable, release included:
+      anyone with the device can attach a debugger and read or change the app's memory.
+    metadata:
+      title: App marked debuggable in an [Application] attribute
+      severity: high
+      cwe: [CWE-489]
+      masvs: [MASVS-RESILIENCE-4]
+      mastg: {android: [MASTG-TEST-0226]}
+      platform: android
+      references:
+        - https://learn.microsoft.com/dotnet/api/android.app.applicationattribute.debuggable
+      fix: >-
+        Remove Debuggable from the attribute: the build sets it for Debug only. If it
+        must stay, wrap it in #if DEBUG.
+      fix-example: |
+        // Before
+        [Application(Debuggable = true)]
+
+        // After
+        #if DEBUG
+        [Application(Debuggable = true)]
+        #else
+        [Application(Debuggable = false)]
+        #endif
+    pattern-regex: \[\s*(assembly\s*:\s*)?(Android\.App\.)?Application(Attribute)?\s*\([^\]]*\bDebuggable\s*=\s*true
+
+  - id: zazil.csharp.android-cleartext-traffic
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["*.cs"]
+    message: >-
+      [Application(UsesCleartextTraffic = true)] lets the Android app send HTTP
+      requests in clear text to any host.
+    metadata:
+      title: Cleartext HTTP traffic allowed in an [Application] attribute
+      severity: medium
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0237]}
+      platform: android
+      references:
+        - https://learn.microsoft.com/dotnet/maui/data-cloud/local-web-services#android-network-security-configuration
+      fix: >-
+        Remove UsesCleartextTraffic and use HTTPS. To reach a development server,
+        allow cleartext only for that host in a debug network security config
+        (Platforms/Android/Resources/xml/network_security_config.xml).
+      fix-example: |
+        // Before
+        [Application(UsesCleartextTraffic = true)]
+
+        // After
+        [Application]
+        // Platforms/Android/Resources/xml/network_security_config.xml (debug builds)
+        // <domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="true">10.0.2.2</domain></domain-config>
+    pattern-regex: \[\s*(assembly\s*:\s*)?(Android\.App\.)?Application(Attribute)?\s*\([^\]]*\bUsesCleartextTraffic\s*=\s*true
+
+  - id: zazil.csharp.android-allow-backup
+    languages: [regex]
+    severity: INFO
+    paths:
+      include: ["*.cs"]
+    message: >-
+      [Application(AllowBackup = true)] lets Android back up the app's private files
+      (to the cloud or with adb), including tokens and databases.
+    metadata:
+      title: Android backups of app data allowed in an [Application] attribute
+      severity: low
+      cwe: [CWE-530]
+      masvs: [MASVS-STORAGE-2]
+      mastg: {android: [MASTG-TEST-0216]}
+      platform: android
+      references:
+        - https://developer.android.com/identity/data/autobackup
+      fix: >-
+        Set AllowBackup = false, or keep it and exclude secrets and databases with
+        backup rules (FullBackupContent / DataExtractionRules).
+      fix-example: |
+        // Before
+        [Application(AllowBackup = true)]
+
+        // After
+        [Application(AllowBackup = false)]
+    pattern-regex: \[\s*(assembly\s*:\s*)?(Android\.App\.)?Application(Attribute)?\s*\([^\]]*\bAllowBackup\s*=\s*true
+
+  - id: zazil.csharp.csproj-signing-password
+    languages: [regex]
+    severity: ERROR
+    paths:
+      include: ["*.csproj", "Directory.Build.props", "*.props"]
+    message: >-
+      The Android signing keystore password is written in the project file. Anyone with
+      the repository can sign builds as you (and publish updates if the keystore leaks
+      too).
+    metadata:
+      title: Android signing password hardcoded in the project file
+      severity: high
+      cwe: [CWE-798, CWE-260]
+      masvs: [MASVS-CRYPTO-2]
+      mastg: {android: [MASTG-TEST-0212]}
+      platform: android
+      references:
+        - https://learn.microsoft.com/dotnet/maui/android/deployment/publish-cli
+      fix: >-
+        Read the password from an environment variable or file (env: or file: prefix),
+        or pass it on the command line in CI from a secret.
+      fix-example: |
+        <!-- Before -->
+        <AndroidSigningKeyPass>MyS3cret!</AndroidSigningKeyPass>
+
+        <!-- After -->
+        <AndroidSigningKeyPass>env:ANDROID_SIGNING_PASSWORD</AndroidSigningKeyPass>
+        <!-- or: dotnet publish -p:AndroidSigningKeyPass=env:ANDROID_SIGNING_PASSWORD -->
+    pattern-regex: <AndroidSigning(Key|Store)Pass>(?!\s*(env:|file:|\$\())[^<\s][^<]*</AndroidSigning(Key|Store)Pass>

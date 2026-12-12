@@ -1,0 +1,2065 @@
+{
+ "version": "1.189.0",
+ "results": [
+  {
+   "check_id": "zazil.android.zazil.android.release-debuggable",
+   "path": "android/app/build.gradle.kts",
+   "start": {
+    "line": 10,
+    "col": 9,
+    "offset": 328
+   },
+   "end": {
+    "line": 11,
+    "col": 32,
+    "offset": 369
+   },
+   "extra": {
+    "message": "The release build type is debuggable: anyone can attach a debugger to the installed app and read its memory.",
+    "metadata": {
+     "title": "Release build marked debuggable in Gradle",
+     "severity": "high",
+     "platform": "android",
+     "cwe": [
+      "CWE-489"
+     ],
+     "masvs": [
+      "MASVS-RESILIENCE-4"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0226"
+      ]
+     },
+     "references": [
+      "https://developer.android.com/build/build-variants#build-types"
+     ],
+     "fix": "Remove debuggable from the release build type (it defaults to false); keep it only in debug.",
+     "fix-example": "buildTypes {\n    release {\n        // isDebuggable = true   <- remove\n        isMinifyEnabled = true\n    }\n}\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.android.zazil.android.release-minify-disabled",
+   "path": "android/app/build.gradle.kts",
+   "start": {
+    "line": 10,
+    "col": 9,
+    "offset": 328
+   },
+   "end": {
+    "line": 12,
+    "col": 36,
+    "offset": 405
+   },
+   "extra": {
+    "message": "Code shrinking and obfuscation (R8) are turned off for the release build, which makes the app's Java/Kotlin code (plugins included) easy to read and patch.",
+    "metadata": {
+     "title": "R8 shrinking / obfuscation disabled",
+     "severity": "low",
+     "platform": "android",
+     "cwe": [
+      "CWE-693"
+     ],
+     "masvs": [
+      "MASVS-RESILIENCE-3"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0368"
+      ]
+     },
+     "references": [
+      "https://docs.flutter.dev/deployment/obfuscate",
+      "https://developer.android.com/build/shrink-code"
+     ],
+     "fix": "Enable minify and resource shrinking in release, and build Flutter with --obfuscate --split-debug-info to obfuscate the Dart code too.",
+     "fix-example": "release {\n    isMinifyEnabled = true\n    isShrinkResources = true\n    proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")\n}\n// flutter build apk --release --obfuscate --split-debug-info=build/symbols\n"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.sql-injection",
+   "path": "dart/code_auth.dart",
+   "start": {
+    "line": 7,
+    "col": 9,
+    "offset": 289
+   },
+   "end": {
+    "line": 7,
+    "col": 64,
+    "offset": 344
+   },
+   "extra": {
+    "message": "SQL statement built with string interpolation or concatenation. Values that reach it from the user, a deep link or the network can change the query.",
+    "metadata": {
+     "title": "SQL query built from interpolated values (SQL injection)",
+     "severity": "high",
+     "cwe": [
+      "CWE-89"
+     ],
+     "masvs": [
+      "MASVS-CODE-4"
+     ],
+     "mastg": {},
+     "references": [
+      "https://pub.dev/packages/sqflite#sql-injection"
+     ],
+     "fix": "Use ? placeholders and pass the values as arguments, or the query/insert/update helpers with where and whereArgs.",
+     "fix-example": "// Before\nawait db.rawQuery(\"SELECT * FROM users WHERE name = '$name'\");\n\n// After\nawait db.rawQuery('SELECT * FROM users WHERE name = ?', [name]);\n// or\nawait db.query('users', where: 'name = ?', whereArgs: [name]);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.sql-injection",
+   "path": "dart/code_auth.dart",
+   "start": {
+    "line": 9,
+    "col": 9,
+    "offset": 392
+   },
+   "end": {
+    "line": 9,
+    "col": 56,
+    "offset": 439
+   },
+   "extra": {
+    "message": "SQL statement built with string interpolation or concatenation. Values that reach it from the user, a deep link or the network can change the query.",
+    "metadata": {
+     "title": "SQL query built from interpolated values (SQL injection)",
+     "severity": "high",
+     "cwe": [
+      "CWE-89"
+     ],
+     "masvs": [
+      "MASVS-CODE-4"
+     ],
+     "mastg": {},
+     "references": [
+      "https://pub.dev/packages/sqflite#sql-injection"
+     ],
+     "fix": "Use ? placeholders and pass the values as arguments, or the query/insert/update helpers with where and whereArgs.",
+     "fix-example": "// Before\nawait db.rawQuery(\"SELECT * FROM users WHERE name = '$name'\");\n\n// After\nawait db.rawQuery('SELECT * FROM users WHERE name = ?', [name]);\n// or\nawait db.query('users', where: 'name = ?', whereArgs: [name]);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.sql-injection",
+   "path": "dart/code_auth.dart",
+   "start": {
+    "line": 11,
+    "col": 9,
+    "offset": 487
+   },
+   "end": {
+    "line": 11,
+    "col": 57,
+    "offset": 535
+   },
+   "extra": {
+    "message": "SQL statement built with string interpolation or concatenation. Values that reach it from the user, a deep link or the network can change the query.",
+    "metadata": {
+     "title": "SQL query built from interpolated values (SQL injection)",
+     "severity": "high",
+     "cwe": [
+      "CWE-89"
+     ],
+     "masvs": [
+      "MASVS-CODE-4"
+     ],
+     "mastg": {},
+     "references": [
+      "https://pub.dev/packages/sqflite#sql-injection"
+     ],
+     "fix": "Use ? placeholders and pass the values as arguments, or the query/insert/update helpers with where and whereArgs.",
+     "fix-example": "// Before\nawait db.rawQuery(\"SELECT * FROM users WHERE name = '$name'\");\n\n// After\nawait db.rawQuery('SELECT * FROM users WHERE name = ?', [name]);\n// or\nawait db.query('users', where: 'name = ?', whereArgs: [name]);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.sql-injection",
+   "path": "dart/code_auth.dart",
+   "start": {
+    "line": 13,
+    "col": 9,
+    "offset": 583
+   },
+   "end": {
+    "line": 13,
+    "col": 51,
+    "offset": 625
+   },
+   "extra": {
+    "message": "SQL statement built with string interpolation or concatenation. Values that reach it from the user, a deep link or the network can change the query.",
+    "metadata": {
+     "title": "SQL query built from interpolated values (SQL injection)",
+     "severity": "high",
+     "cwe": [
+      "CWE-89"
+     ],
+     "masvs": [
+      "MASVS-CODE-4"
+     ],
+     "mastg": {},
+     "references": [
+      "https://pub.dev/packages/sqflite#sql-injection"
+     ],
+     "fix": "Use ? placeholders and pass the values as arguments, or the query/insert/update helpers with where and whereArgs.",
+     "fix-example": "// Before\nawait db.rawQuery(\"SELECT * FROM users WHERE name = '$name'\");\n\n// After\nawait db.rawQuery('SELECT * FROM users WHERE name = ?', [name]);\n// or\nawait db.query('users', where: 'name = ?', whereArgs: [name]);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.sql-injection",
+   "path": "dart/code_auth.dart",
+   "start": {
+    "line": 23,
+    "col": 9,
+    "offset": 1085
+   },
+   "end": {
+    "line": 23,
+    "col": 65,
+    "offset": 1141
+   },
+   "extra": {
+    "message": "SQL statement built with string interpolation or concatenation. Values that reach it from the user, a deep link or the network can change the query.",
+    "metadata": {
+     "title": "SQL query built from interpolated values (SQL injection)",
+     "severity": "high",
+     "cwe": [
+      "CWE-89"
+     ],
+     "masvs": [
+      "MASVS-CODE-4"
+     ],
+     "mastg": {},
+     "references": [
+      "https://pub.dev/packages/sqflite#sql-injection"
+     ],
+     "fix": "Use ? placeholders and pass the values as arguments, or the query/insert/update helpers with where and whereArgs.",
+     "fix-example": "// Before\nawait db.rawQuery(\"SELECT * FROM users WHERE name = '$name'\");\n\n// After\nawait db.rawQuery('SELECT * FROM users WHERE name = ?', [name]);\n// or\nawait db.query('users', where: 'name = ?', whereArgs: [name]);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.biometric-not-crypto-bound",
+   "path": "dart/code_auth.dart",
+   "start": {
+    "line": 29,
+    "col": 10,
+    "offset": 1274
+   },
+   "end": {
+    "line": 29,
+    "col": 65,
+    "offset": 1329
+   },
+   "extra": {
+    "message": "local_auth only returns true or false. If that result unlocks data or a session, it can be bypassed on a rooted or jailbroken device by hooking the call (Frida).",
+    "metadata": {
+     "title": "Biometric check not bound to a cryptographic key",
+     "severity": "info",
+     "cwe": [
+      "CWE-287"
+     ],
+     "masvs": [
+      "MASVS-AUTH-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0327"
+      ],
+      "ios": [
+       "MASTG-TEST-0266"
+      ]
+     },
+     "references": [
+      "https://pub.dev/packages/local_auth",
+      "https://mas.owasp.org/MASTG/tests/ios/MASVS-AUTH/MASTG-TEST-0266/"
+     ],
+     "fix": "Protect the secret itself with biometrics: store it in the Keychain/Keystore with an access control that requires biometric authentication (for example flutter_secure_storage with biometric options, or biometric_storage), so the data cannot be read without a real biometric match.",
+     "fix-example": "// Before\nif (await LocalAuthentication().authenticate(localizedReason: 'Unlock')) {\n  token = await prefs.getString('token');\n}\n\n// After (pubspec.yaml: biometric_storage)\nfinal store = await BiometricStorage().getStorage('token',\n    options: StorageFileInitOptions(authenticationRequired: true));\nfinal token = await store.read(); // prompts for biometrics, key-bound\n"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.hardcoded-crypto-key",
+   "path": "dart/crypto.dart",
+   "start": {
+    "line": 9,
+    "col": 26,
+    "offset": 266
+   },
+   "end": {
+    "line": 9,
+    "col": 58,
+    "offset": 298
+   },
+   "extra": {
+    "message": "Encryption key written in the source code. Anyone who unpacks the app (Flutter's libapp.so keeps string literals) gets the key and can decrypt the data.",
+    "metadata": {
+     "title": "Hardcoded encryption key",
+     "severity": "high",
+     "cwe": [
+      "CWE-321",
+      "CWE-798"
+     ],
+     "masvs": [
+      "MASVS-CRYPTO-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0212"
+      ],
+      "ios": [
+       "MASTG-TEST-0213"
+      ]
+     },
+     "references": [
+      "https://pub.dev/packages/encrypt",
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0212/"
+     ],
+     "fix": "Generate a random key on first launch (Key.fromSecureRandom) and keep it in flutter_secure_storage (Keychain / Keystore). If the key must be shared with a server, fetch it after authentication instead of shipping it in the app.",
+     "fix-example": "// Before\nfinal key = Key.fromUtf8('my32lengthsupersecretnooneknows1');\n\n// After\nconst storage = FlutterSecureStorage();\nvar stored = await storage.read(key: 'aes_key');\nif (stored == null) {\n  stored = Key.fromSecureRandom(32).base64;\n  await storage.write(key: 'aes_key', value: stored);\n}\nfinal key = Key.fromBase64(stored);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.static-iv",
+   "path": "dart/crypto.dart",
+   "start": {
+    "line": 11,
+    "col": 30,
+    "offset": 363
+   },
+   "end": {
+    "line": 11,
+    "col": 61,
+    "offset": 394
+   },
+   "extra": {
+    "message": "Fixed or all-zero initialization vector: encrypting the same data twice gives the same ciphertext, which leaks information (and breaks AES-GCM/CTR completely).",
+    "metadata": {
+     "title": "Static or zero initialization vector (IV)",
+     "severity": "medium",
+     "cwe": [
+      "CWE-329",
+      "CWE-1204"
+     ],
+     "masvs": [
+      "MASVS-CRYPTO-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0221"
+      ],
+      "ios": [
+       "MASTG-TEST-0210"
+      ]
+     },
+     "references": [
+      "https://pub.dev/documentation/encrypt/latest/encrypt/IV-class.html"
+     ],
+     "fix": "Generate a new random IV for every encryption with IV.fromSecureRandom(16) (12 for GCM) and store it next to the ciphertext; it does not need to be secret. Note that IV.fromLength(n) returns n zero bytes.",
+     "fix-example": "// Before\nfinal iv = IV.fromLength(16);\nfinal encrypted = encrypter.encrypt(plain, iv: iv);\n\n// After\nfinal iv = IV.fromSecureRandom(16);\nfinal encrypted = encrypter.encrypt(plain, iv: iv);\nfinal payload = '${iv.base64}:${encrypted.base64}';\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.broken-cipher",
+   "path": "dart/crypto.dart",
+   "start": {
+    "line": 13,
+    "col": 57,
+    "offset": 490
+   },
+   "end": {
+    "line": 13,
+    "col": 68,
+    "offset": 501
+   },
+   "extra": {
+    "message": "Broken cipher or mode: ECB leaks patterns of the plaintext, and DES, 3DES, RC4 and Blowfish are no longer considered secure.",
+    "metadata": {
+     "title": "Broken cipher or ECB mode",
+     "severity": "high",
+     "cwe": [
+      "CWE-327"
+     ],
+     "masvs": [
+      "MASVS-CRYPTO-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0221"
+      ],
+      "ios": [
+       "MASTG-TEST-0210"
+      ]
+     },
+     "references": [
+      "https://pub.dev/packages/encrypt",
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0221/"
+     ],
+     "fix": "Use AES-GCM (authenticated encryption) with a random IV per message.",
+     "fix-example": "// Before\nfinal encrypter = Encrypter(AES(key, mode: AESMode.ecb));\n\n// After\nfinal encrypter = Encrypter(AES(key, mode: AESMode.gcm));\nfinal iv = IV.fromSecureRandom(12);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.static-iv",
+   "path": "dart/crypto.dart",
+   "start": {
+    "line": 20,
+    "col": 16,
+    "offset": 688
+   },
+   "end": {
+    "line": 20,
+    "col": 33,
+    "offset": 705
+   },
+   "extra": {
+    "message": "Fixed or all-zero initialization vector: encrypting the same data twice gives the same ciphertext, which leaks information (and breaks AES-GCM/CTR completely).",
+    "metadata": {
+     "title": "Static or zero initialization vector (IV)",
+     "severity": "medium",
+     "cwe": [
+      "CWE-329",
+      "CWE-1204"
+     ],
+     "masvs": [
+      "MASVS-CRYPTO-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0221"
+      ],
+      "ios": [
+       "MASTG-TEST-0210"
+      ]
+     },
+     "references": [
+      "https://pub.dev/documentation/encrypt/latest/encrypt/IV-class.html"
+     ],
+     "fix": "Generate a new random IV for every encryption with IV.fromSecureRandom(16) (12 for GCM) and store it next to the ciphertext; it does not need to be secret. Note that IV.fromLength(n) returns n zero bytes.",
+     "fix-example": "// Before\nfinal iv = IV.fromLength(16);\nfinal encrypted = encrypter.encrypt(plain, iv: iv);\n\n// After\nfinal iv = IV.fromSecureRandom(16);\nfinal encrypted = encrypter.encrypt(plain, iv: iv);\nfinal payload = '${iv.base64}:${encrypted.base64}';\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.weak-hash",
+   "path": "dart/crypto.dart",
+   "start": {
+    "line": 29,
+    "col": 13,
+    "offset": 962
+   },
+   "end": {
+    "line": 29,
+    "col": 47,
+    "offset": 996
+   },
+   "extra": {
+    "message": "MD5 and SHA-1 are broken: collisions are practical and, for passwords, they are far too fast to resist brute force.",
+    "metadata": {
+     "title": "Weak hash algorithm (MD5 or SHA-1)",
+     "severity": "medium",
+     "cwe": [
+      "CWE-327",
+      "CWE-328"
+     ],
+     "masvs": [
+      "MASVS-CRYPTO-1"
+     ],
+     "mastg": {
+      "ios": [
+       "MASTG-TEST-0211"
+      ]
+     },
+     "references": [
+      "https://pub.dev/packages/crypto"
+     ],
+     "fix": "Use SHA-256 or SHA-512 for integrity checks. For passwords, never hash on the device: send them over TLS and let the server use Argon2id, scrypt or bcrypt (or derive keys with PBKDF2 / Argon2 from the cryptography package).",
+     "fix-example": "// Before\nfinal digest = md5.convert(utf8.encode(data));\n\n// After\nfinal digest = sha256.convert(utf8.encode(data));\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.weak-hash",
+   "path": "dart/crypto.dart",
+   "start": {
+    "line": 31,
+    "col": 13,
+    "offset": 1055
+   },
+   "end": {
+    "line": 31,
+    "col": 31,
+    "offset": 1073
+   },
+   "extra": {
+    "message": "MD5 and SHA-1 are broken: collisions are practical and, for passwords, they are far too fast to resist brute force.",
+    "metadata": {
+     "title": "Weak hash algorithm (MD5 or SHA-1)",
+     "severity": "medium",
+     "cwe": [
+      "CWE-327",
+      "CWE-328"
+     ],
+     "masvs": [
+      "MASVS-CRYPTO-1"
+     ],
+     "mastg": {
+      "ios": [
+       "MASTG-TEST-0211"
+      ]
+     },
+     "references": [
+      "https://pub.dev/packages/crypto"
+     ],
+     "fix": "Use SHA-256 or SHA-512 for integrity checks. For passwords, never hash on the device: send them over TLS and let the server use Argon2id, scrypt or bcrypt (or derive keys with PBKDF2 / Argon2 from the cryptography package).",
+     "fix-example": "// Before\nfinal digest = md5.convert(utf8.encode(data));\n\n// After\nfinal digest = sha256.convert(utf8.encode(data));\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.insecure-random",
+   "path": "dart/crypto.dart",
+   "start": {
+    "line": 39,
+    "col": 15,
+    "offset": 1268
+   },
+   "end": {
+    "line": 39,
+    "col": 23,
+    "offset": 1276
+   },
+   "extra": {
+    "message": "dart:math Random() is not cryptographically secure: values used as tokens, keys, salts, nonces or OTPs can be predicted.",
+    "metadata": {
+     "title": "Non-cryptographic random generator used for a security value",
+     "severity": "medium",
+     "cwe": [
+      "CWE-338"
+     ],
+     "masvs": [
+      "MASVS-CRYPTO-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0204"
+      ],
+      "ios": [
+       "MASTG-TEST-0311"
+      ]
+     },
+     "references": [
+      "https://api.dart.dev/stable/dart-math/Random/Random.secure.html"
+     ],
+     "fix": "Use Random.secure() (or Key/IV.fromSecureRandom from the encrypt package) for anything an attacker must not guess.",
+     "fix-example": "// Before\nfinal rnd = Random();\n\n// After\nfinal rnd = Random.secure();\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.insecure-random",
+   "path": "dart/crypto.dart",
+   "start": {
+    "line": 58,
+    "col": 17,
+    "offset": 1726
+   },
+   "end": {
+    "line": 58,
+    "col": 35,
+    "offset": 1744
+   },
+   "extra": {
+    "message": "dart:math Random() is not cryptographically secure: values used as tokens, keys, salts, nonces or OTPs can be predicted.",
+    "metadata": {
+     "title": "Non-cryptographic random generator used for a security value",
+     "severity": "medium",
+     "cwe": [
+      "CWE-338"
+     ],
+     "masvs": [
+      "MASVS-CRYPTO-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0204"
+      ],
+      "ios": [
+       "MASTG-TEST-0311"
+      ]
+     },
+     "references": [
+      "https://api.dart.dev/stable/dart-math/Random/Random.secure.html"
+     ],
+     "fix": "Use Random.secure() (or Key/IV.fromSecureRandom from the encrypt package) for anything an attacker must not guess.",
+     "fix-example": "// Before\nfinal rnd = Random();\n\n// After\nfinal rnd = Random.secure();\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.sensitive-data-logged",
+   "path": "dart/logging.dart",
+   "start": {
+    "line": 8,
+    "col": 9,
+    "offset": 291
+   },
+   "end": {
+    "line": 8,
+    "col": 30,
+    "offset": 312
+   },
+   "extra": {
+    "message": "A secret (password, token, key...) is written to the log. On Android, logcat is readable over adb and by crash/bug-report tools; Flutter's print and debugPrint also log in release builds.",
+    "metadata": {
+     "title": "Sensitive data written to logs",
+     "severity": "medium",
+     "cwe": [
+      "CWE-532"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0231"
+      ],
+      "ios": [
+       "MASTG-TEST-0297"
+      ]
+     },
+     "references": [
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/"
+     ],
+     "fix": "Do not log secrets. If the log line is needed for debugging, guard it with kDebugMode and mask the value.",
+     "fix-example": "// Before\nprint('Login ok, token: $token');\n\n// After\nif (kDebugMode) debugPrint('Login ok, token: ${token.substring(0, 4)}...');\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.sensitive-data-logged",
+   "path": "dart/logging.dart",
+   "start": {
+    "line": 10,
+    "col": 14,
+    "offset": 374
+   },
+   "end": {
+    "line": 10,
+    "col": 40,
+    "offset": 400
+   },
+   "extra": {
+    "message": "A secret (password, token, key...) is written to the log. On Android, logcat is readable over adb and by crash/bug-report tools; Flutter's print and debugPrint also log in release builds.",
+    "metadata": {
+     "title": "Sensitive data written to logs",
+     "severity": "medium",
+     "cwe": [
+      "CWE-532"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0231"
+      ],
+      "ios": [
+       "MASTG-TEST-0297"
+      ]
+     },
+     "references": [
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/"
+     ],
+     "fix": "Do not log secrets. If the log line is needed for debugging, guard it with kDebugMode and mask the value.",
+     "fix-example": "// Before\nprint('Login ok, token: $token');\n\n// After\nif (kDebugMode) debugPrint('Login ok, token: ${token.substring(0, 4)}...');\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.sensitive-data-logged",
+   "path": "dart/logging.dart",
+   "start": {
+    "line": 12,
+    "col": 17,
+    "offset": 465
+   },
+   "end": {
+    "line": 12,
+    "col": 38,
+    "offset": 486
+   },
+   "extra": {
+    "message": "A secret (password, token, key...) is written to the log. On Android, logcat is readable over adb and by crash/bug-report tools; Flutter's print and debugPrint also log in release builds.",
+    "metadata": {
+     "title": "Sensitive data written to logs",
+     "severity": "medium",
+     "cwe": [
+      "CWE-532"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0231"
+      ],
+      "ios": [
+       "MASTG-TEST-0297"
+      ]
+     },
+     "references": [
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/"
+     ],
+     "fix": "Do not log secrets. If the log line is needed for debugging, guard it with kDebugMode and mask the value.",
+     "fix-example": "// Before\nprint('Login ok, token: $token');\n\n// After\nif (kDebugMode) debugPrint('Login ok, token: ${token.substring(0, 4)}...');\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.dio-log-interceptor",
+   "path": "dart/logging.dart",
+   "start": {
+    "line": 23,
+    "col": 24,
+    "offset": 810
+   },
+   "end": {
+    "line": 23,
+    "col": 77,
+    "offset": 863
+   },
+   "extra": {
+    "message": "Dio's logging interceptor prints request headers (including Authorization) and, when enabled, request and response bodies. Left on in release builds it leaks tokens and personal data to the device log.",
+    "metadata": {
+     "title": "HTTP logging interceptor not restricted to debug builds",
+     "severity": "low",
+     "cwe": [
+      "CWE-532"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0231"
+      ],
+      "ios": [
+       "MASTG-TEST-0297"
+      ]
+     },
+     "references": [
+      "https://pub.dev/documentation/dio/latest/dio/LogInterceptor-class.html"
+     ],
+     "fix": "Add the interceptor only in debug builds, and turn off headers and bodies that carry credentials.",
+     "fix-example": "// Before\ndio.interceptors.add(LogInterceptor(requestBody: true, responseBody: true));\n\n// After\nif (kDebugMode) {\n  dio.interceptors.add(LogInterceptor(requestHeader: false, requestBody: false, responseBody: false));\n}\n"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.sensitive-data-logged",
+   "path": "dart/logging.dart",
+   "start": {
+    "line": 36,
+    "col": 19,
+    "offset": 1292
+   },
+   "end": {
+    "line": 36,
+    "col": 23,
+    "offset": 1296
+   },
+   "extra": {
+    "message": "A secret (password, token, key...) is written to the log. On Android, logcat is readable over adb and by crash/bug-report tools; Flutter's print and debugPrint also log in release builds.",
+    "metadata": {
+     "title": "Sensitive data written to logs",
+     "severity": "medium",
+     "cwe": [
+      "CWE-532"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0231"
+      ],
+      "ios": [
+       "MASTG-TEST-0297"
+      ]
+     },
+     "references": [
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/"
+     ],
+     "fix": "Do not log secrets. If the log line is needed for debugging, guard it with kDebugMode and mask the value.",
+     "fix-example": "// Before\nprint('Login ok, token: $token');\n\n// After\nif (kDebugMode) debugPrint('Login ok, token: ${token.substring(0, 4)}...');\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.tls-trust-all-certificates",
+   "path": "dart/network.dart",
+   "start": {
+    "line": 9,
+    "col": 18,
+    "offset": 300
+   },
+   "end": {
+    "line": 9,
+    "col": 83,
+    "offset": 365
+   },
+   "extra": {
+    "message": "The certificate callback accepts every certificate, so anyone on the network can intercept and modify this app's HTTPS traffic.",
+    "metadata": {
+     "title": "TLS certificate validation disabled (badCertificateCallback returns true)",
+     "severity": "high",
+     "cwe": [
+      "CWE-295"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0282"
+      ],
+      "ios": [
+       "MASTG-TEST-0396"
+      ]
+     },
+     "references": [
+      "https://api.flutter.dev/flutter/dart-io/HttpClient/badCertificateCallback.html",
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0282/"
+     ],
+     "fix": "Remove the callback (the default rejects invalid certificates). For a self-signed development server, trust its certificate only in debug builds with a SecurityContext, never with a callback that returns true.",
+     "fix-example": "// Before\nfinal client = HttpClient()..badCertificateCallback = (cert, host, port) => true;\n\n// After: rely on the default validation\nfinal client = HttpClient();\n\n// Dev server with its own CA, debug builds only\nfinal context = SecurityContext(withTrustedRoots: true);\nif (kDebugMode) {\n  context.setTrustedCertificatesBytes((await rootBundle.load('certs/dev-ca.pem')).buffer.asUint8List());\n}\nfinal devClient = HttpClient(context: context);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.tls-trust-all-certificates",
+   "path": "dart/network.dart",
+   "start": {
+    "line": 12,
+    "col": 3,
+    "offset": 447
+   },
+   "end": {
+    "line": 14,
+    "col": 4,
+    "offset": 543
+   },
+   "extra": {
+    "message": "The certificate callback accepts every certificate, so anyone on the network can intercept and modify this app's HTTPS traffic.",
+    "metadata": {
+     "title": "TLS certificate validation disabled (badCertificateCallback returns true)",
+     "severity": "high",
+     "cwe": [
+      "CWE-295"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0282"
+      ],
+      "ios": [
+       "MASTG-TEST-0396"
+      ]
+     },
+     "references": [
+      "https://api.flutter.dev/flutter/dart-io/HttpClient/badCertificateCallback.html",
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0282/"
+     ],
+     "fix": "Remove the callback (the default rejects invalid certificates). For a self-signed development server, trust its certificate only in debug builds with a SecurityContext, never with a callback that returns true.",
+     "fix-example": "// Before\nfinal client = HttpClient()..badCertificateCallback = (cert, host, port) => true;\n\n// After: rely on the default validation\nfinal client = HttpClient();\n\n// Dev server with its own CA, debug builds only\nfinal context = SecurityContext(withTrustedRoots: true);\nif (kDebugMode) {\n  context.setTrustedCertificatesBytes((await rootBundle.load('certs/dev-ca.pem')).buffer.asUint8List());\n}\nfinal devClient = HttpClient(context: context);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.tls-trust-all-certificates",
+   "path": "dart/network.dart",
+   "start": {
+    "line": 17,
+    "col": 27,
+    "offset": 643
+   },
+   "end": {
+    "line": 17,
+    "col": 95,
+    "offset": 711
+   },
+   "extra": {
+    "message": "The certificate callback accepts every certificate, so anyone on the network can intercept and modify this app's HTTPS traffic.",
+    "metadata": {
+     "title": "TLS certificate validation disabled (badCertificateCallback returns true)",
+     "severity": "high",
+     "cwe": [
+      "CWE-295"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0282"
+      ],
+      "ios": [
+       "MASTG-TEST-0396"
+      ]
+     },
+     "references": [
+      "https://api.flutter.dev/flutter/dart-io/HttpClient/badCertificateCallback.html",
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0282/"
+     ],
+     "fix": "Remove the callback (the default rejects invalid certificates). For a self-signed development server, trust its certificate only in debug builds with a SecurityContext, never with a callback that returns true.",
+     "fix-example": "// Before\nfinal client = HttpClient()..badCertificateCallback = (cert, host, port) => true;\n\n// After: rely on the default validation\nfinal client = HttpClient();\n\n// Dev server with its own CA, debug builds only\nfinal context = SecurityContext(withTrustedRoots: true);\nif (kDebugMode) {\n  context.setTrustedCertificatesBytes((await rootBundle.load('certs/dev-ca.pem')).buffer.asUint8List());\n}\nfinal devClient = HttpClient(context: context);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.cleartext-http-url",
+   "path": "dart/network.dart",
+   "start": {
+    "line": 26,
+    "col": 23,
+    "offset": 988
+   },
+   "end": {
+    "line": 26,
+    "col": 53,
+    "offset": 1018
+   },
+   "extra": {
+    "message": "Hardcoded http:// URL: data sent to it travels in cleartext and can be read or changed by anyone on the network.",
+    "metadata": {
+     "title": "Hardcoded cleartext HTTP URL",
+     "severity": "medium",
+     "cwe": [
+      "CWE-319"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0233"
+      ],
+      "ios": [
+       "MASTG-TEST-0321"
+      ]
+     },
+     "references": [
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/"
+     ],
+     "fix": "Use https:// for every remote endpoint. Keep http:// only for local development hosts (localhost, 10.0.2.2), and read the base URL from configuration instead of hardcoding it.",
+     "fix-example": "// Before\nfinal dio = Dio(BaseOptions(baseUrl: 'http://api.example.com/v1'));\n\n// After\nfinal dio = Dio(BaseOptions(baseUrl: 'https://api.example.com/v1'));\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.cleartext-http-url",
+   "path": "dart/network.dart",
+   "start": {
+    "line": 28,
+    "col": 34,
+    "offset": 1097
+   },
+   "end": {
+    "line": 28,
+    "col": 67,
+    "offset": 1130
+   },
+   "extra": {
+    "message": "Hardcoded http:// URL: data sent to it travels in cleartext and can be read or changed by anyone on the network.",
+    "metadata": {
+     "title": "Hardcoded cleartext HTTP URL",
+     "severity": "medium",
+     "cwe": [
+      "CWE-319"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0233"
+      ],
+      "ios": [
+       "MASTG-TEST-0321"
+      ]
+     },
+     "references": [
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/"
+     ],
+     "fix": "Use https:// for every remote endpoint. Keep http:// only for local development hosts (localhost, 10.0.2.2), and read the base URL from configuration instead of hardcoding it.",
+     "fix-example": "// Before\nfinal dio = Dio(BaseOptions(baseUrl: 'http://api.example.com/v1'));\n\n// After\nfinal dio = Dio(BaseOptions(baseUrl: 'https://api.example.com/v1'));\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.cleartext-http-url",
+   "path": "dart/network.dart",
+   "start": {
+    "line": 40,
+    "col": 35,
+    "offset": 1578
+   },
+   "end": {
+    "line": 40,
+    "col": 73,
+    "offset": 1616
+   },
+   "extra": {
+    "message": "Hardcoded http:// URL: data sent to it travels in cleartext and can be read or changed by anyone on the network.",
+    "metadata": {
+     "title": "Hardcoded cleartext HTTP URL",
+     "severity": "medium",
+     "cwe": [
+      "CWE-319"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0233"
+      ],
+      "ios": [
+       "MASTG-TEST-0321"
+      ]
+     },
+     "references": [
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/"
+     ],
+     "fix": "Use https:// for every remote endpoint. Keep http:// only for local development hosts (localhost, 10.0.2.2), and read the base URL from configuration instead of hardcoding it.",
+     "fix-example": "// Before\nfinal dio = Dio(BaseOptions(baseUrl: 'http://api.example.com/v1'));\n\n// After\nfinal dio = Dio(BaseOptions(baseUrl: 'https://api.example.com/v1'));\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.tls-trust-all-certificates",
+   "path": "dart/network.dart",
+   "start": {
+    "line": 45,
+    "col": 3,
+    "offset": 1697
+   },
+   "end": {
+    "line": 45,
+    "col": 77,
+    "offset": 1771
+   },
+   "extra": {
+    "message": "The certificate callback accepts every certificate, so anyone on the network can intercept and modify this app's HTTPS traffic.",
+    "metadata": {
+     "title": "TLS certificate validation disabled (badCertificateCallback returns true)",
+     "severity": "high",
+     "cwe": [
+      "CWE-295"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0282"
+      ],
+      "ios": [
+       "MASTG-TEST-0396"
+      ]
+     },
+     "references": [
+      "https://api.flutter.dev/flutter/dart-io/HttpClient/badCertificateCallback.html",
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0282/"
+     ],
+     "fix": "Remove the callback (the default rejects invalid certificates). For a self-signed development server, trust its certificate only in debug builds with a SecurityContext, never with a callback that returns true.",
+     "fix-example": "// Before\nfinal client = HttpClient()..badCertificateCallback = (cert, host, port) => true;\n\n// After: rely on the default validation\nfinal client = HttpClient();\n\n// Dev server with its own CA, debug builds only\nfinal context = SecurityContext(withTrustedRoots: true);\nif (kDebugMode) {\n  context.setTrustedCertificatesBytes((await rootBundle.load('certs/dev-ca.pem')).buffer.asUint8List());\n}\nfinal devClient = HttpClient(context: context);\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.protection.certificate-pinning",
+   "path": "dart/protections.dart",
+   "start": {
+    "line": 7,
+    "col": 19,
+    "offset": 295
+   },
+   "end": {
+    "line": 7,
+    "col": 59,
+    "offset": 335
+   },
+   "extra": {
+    "message": "Certificate pinning implemented in Dart.",
+    "metadata": {
+     "kind": "protection",
+     "provides": "certificate-pinning"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.protection.certificate-pinning",
+   "path": "dart/protections.dart",
+   "start": {
+    "line": 9,
+    "col": 3,
+    "offset": 394
+   },
+   "end": {
+    "line": 9,
+    "col": 43,
+    "offset": 434
+   },
+   "extra": {
+    "message": "Certificate pinning implemented in Dart.",
+    "metadata": {
+     "kind": "protection",
+     "provides": "certificate-pinning"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.protection.screenshot-prevention",
+   "path": "dart/protections.dart",
+   "start": {
+    "line": 15,
+    "col": 9,
+    "offset": 573
+   },
+   "end": {
+    "line": 15,
+    "col": 72,
+    "offset": 636
+   },
+   "extra": {
+    "message": "Screenshot / screen recording protection set from Dart.",
+    "metadata": {
+     "kind": "protection",
+     "provides": "screenshot-prevention"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.protection.root-detection",
+   "path": "dart/protections.dart",
+   "start": {
+    "line": 17,
+    "col": 24,
+    "offset": 711
+   },
+   "end": {
+    "line": 17,
+    "col": 60,
+    "offset": 747
+   },
+   "extra": {
+    "message": "Root / jailbreak detection implemented in Dart.",
+    "metadata": {
+     "kind": "protection",
+     "provides": "root-detection"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.shared-preferences-sensitive-data",
+   "path": "dart/storage.dart",
+   "start": {
+    "line": 10,
+    "col": 9,
+    "offset": 454
+   },
+   "end": {
+    "line": 10,
+    "col": 45,
+    "offset": 490
+   },
+   "extra": {
+    "message": "Sensitive value stored in SharedPreferences, which is a plain XML file on Android and an unencrypted plist (NSUserDefaults) on iOS. It ends up in backups and is readable on rooted or jailbroken devices.",
+    "metadata": {
+     "title": "Sensitive data stored unencrypted in SharedPreferences",
+     "severity": "medium",
+     "cwe": [
+      "CWE-312",
+      "CWE-922"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0207"
+      ],
+      "ios": [
+       "MASTG-TEST-0300"
+      ]
+     },
+     "references": [
+      "https://pub.dev/packages/shared_preferences",
+      "https://pub.dev/packages/flutter_secure_storage"
+     ],
+     "fix": "Store tokens, passwords, keys and PINs with flutter_secure_storage (Keychain on iOS, Keystore-backed encryption on Android). Keep SharedPreferences for non-sensitive settings only, and delete the old value on upgrade.",
+     "fix-example": "// Before\nfinal prefs = await SharedPreferences.getInstance();\nawait prefs.setString('auth_token', token);\n\n// After (pubspec.yaml: flutter_secure_storage)\nconst storage = FlutterSecureStorage();\nawait storage.write(key: 'auth_token', value: token);\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.shared-preferences-sensitive-data",
+   "path": "dart/storage.dart",
+   "start": {
+    "line": 12,
+    "col": 9,
+    "offset": 558
+   },
+   "end": {
+    "line": 12,
+    "col": 45,
+    "offset": 594
+   },
+   "extra": {
+    "message": "Sensitive value stored in SharedPreferences, which is a plain XML file on Android and an unencrypted plist (NSUserDefaults) on iOS. It ends up in backups and is readable on rooted or jailbroken devices.",
+    "metadata": {
+     "title": "Sensitive data stored unencrypted in SharedPreferences",
+     "severity": "medium",
+     "cwe": [
+      "CWE-312",
+      "CWE-922"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0207"
+      ],
+      "ios": [
+       "MASTG-TEST-0300"
+      ]
+     },
+     "references": [
+      "https://pub.dev/packages/shared_preferences",
+      "https://pub.dev/packages/flutter_secure_storage"
+     ],
+     "fix": "Store tokens, passwords, keys and PINs with flutter_secure_storage (Keychain on iOS, Keystore-backed encryption on Android). Keep SharedPreferences for non-sensitive settings only, and delete the old value on upgrade.",
+     "fix-example": "// Before\nfinal prefs = await SharedPreferences.getInstance();\nawait prefs.setString('auth_token', token);\n\n// After (pubspec.yaml: flutter_secure_storage)\nconst storage = FlutterSecureStorage();\nawait storage.write(key: 'auth_token', value: token);\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.shared-preferences-sensitive-data",
+   "path": "dart/storage.dart",
+   "start": {
+    "line": 14,
+    "col": 9,
+    "offset": 662
+   },
+   "end": {
+    "line": 14,
+    "col": 56,
+    "offset": 709
+   },
+   "extra": {
+    "message": "Sensitive value stored in SharedPreferences, which is a plain XML file on Android and an unencrypted plist (NSUserDefaults) on iOS. It ends up in backups and is readable on rooted or jailbroken devices.",
+    "metadata": {
+     "title": "Sensitive data stored unencrypted in SharedPreferences",
+     "severity": "medium",
+     "cwe": [
+      "CWE-312",
+      "CWE-922"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0207"
+      ],
+      "ios": [
+       "MASTG-TEST-0300"
+      ]
+     },
+     "references": [
+      "https://pub.dev/packages/shared_preferences",
+      "https://pub.dev/packages/flutter_secure_storage"
+     ],
+     "fix": "Store tokens, passwords, keys and PINs with flutter_secure_storage (Keychain on iOS, Keystore-backed encryption on Android). Keep SharedPreferences for non-sensitive settings only, and delete the old value on upgrade.",
+     "fix-example": "// Before\nfinal prefs = await SharedPreferences.getInstance();\nawait prefs.setString('auth_token', token);\n\n// After (pubspec.yaml: flutter_secure_storage)\nconst storage = FlutterSecureStorage();\nawait storage.write(key: 'auth_token', value: token);\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.hive-box-unencrypted",
+   "path": "dart/storage.dart",
+   "start": {
+    "line": 23,
+    "col": 21,
+    "offset": 1027
+   },
+   "end": {
+    "line": 23,
+    "col": 42,
+    "offset": 1048
+   },
+   "extra": {
+    "message": "Hive box opened without an encryptionCipher: its contents are written to disk in cleartext. Fine for non-sensitive caches, not for user data or tokens.",
+    "metadata": {
+     "title": "Hive box stored without encryption",
+     "severity": "low",
+     "cwe": [
+      "CWE-311"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0207"
+      ],
+      "ios": [
+       "MASTG-TEST-0300"
+      ]
+     },
+     "references": [
+      "https://docs.hivedb.dev/#/advanced/encrypted_box"
+     ],
+     "fix": "If the box holds personal data or secrets, open it with HiveAesCipher and keep the 32-byte key in flutter_secure_storage.",
+     "fix-example": "// Before\nfinal box = await Hive.openBox('vault');\n\n// After\nconst storage = FlutterSecureStorage();\nvar encoded = await storage.read(key: 'hive_key');\nif (encoded == null) {\n  encoded = base64UrlEncode(Hive.generateSecureKey());\n  await storage.write(key: 'hive_key', value: encoded);\n}\nfinal box = await Hive.openBox('vault',\n    encryptionCipher: HiveAesCipher(base64Url.decode(encoded)));\n"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.hive-box-unencrypted",
+   "path": "dart/storage.dart",
+   "start": {
+    "line": 25,
+    "col": 23,
+    "offset": 1117
+   },
+   "end": {
+    "line": 25,
+    "col": 52,
+    "offset": 1146
+   },
+   "extra": {
+    "message": "Hive box opened without an encryptionCipher: its contents are written to disk in cleartext. Fine for non-sensitive caches, not for user data or tokens.",
+    "metadata": {
+     "title": "Hive box stored without encryption",
+     "severity": "low",
+     "cwe": [
+      "CWE-311"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0207"
+      ],
+      "ios": [
+       "MASTG-TEST-0300"
+      ]
+     },
+     "references": [
+      "https://docs.hivedb.dev/#/advanced/encrypted_box"
+     ],
+     "fix": "If the box holds personal data or secrets, open it with HiveAesCipher and keep the 32-byte key in flutter_secure_storage.",
+     "fix-example": "// Before\nfinal box = await Hive.openBox('vault');\n\n// After\nconst storage = FlutterSecureStorage();\nvar encoded = await storage.read(key: 'hive_key');\nif (encoded == null) {\n  encoded = base64UrlEncode(Hive.generateSecureKey());\n  await storage.write(key: 'hive_key', value: encoded);\n}\nfinal box = await Hive.openBox('vault',\n    encryptionCipher: HiveAesCipher(base64Url.decode(encoded)));\n"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.external-storage",
+   "path": "dart/storage.dart",
+   "start": {
+    "line": 32,
+    "col": 21,
+    "offset": 1364
+   },
+   "end": {
+    "line": 32,
+    "col": 50,
+    "offset": 1393
+   },
+   "extra": {
+    "message": "Files under external storage can be read by other apps (and by anyone with USB access on older Android versions). Do not write sensitive data there.",
+    "metadata": {
+     "title": "External storage used (readable by other apps)",
+     "severity": "low",
+     "platform": "android",
+     "cwe": [
+      "CWE-922"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-1"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0202",
+       "MASTG-TEST-0200"
+      ]
+     },
+     "references": [
+      "https://pub.dev/packages/path_provider",
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0202/"
+     ],
+     "fix": "Use getApplicationDocumentsDirectory() or getApplicationSupportDirectory() (app sandbox) for anything that is not meant to be shared.",
+     "fix-example": "// Before\nfinal dir = await getExternalStorageDirectory();\n\n// After\nfinal dir = await getApplicationSupportDirectory();\n"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.clipboard-sensitive-data",
+   "path": "dart/storage.dart",
+   "start": {
+    "line": 39,
+    "col": 9,
+    "offset": 1611
+   },
+   "end": {
+    "line": 39,
+    "col": 57,
+    "offset": 1659
+   },
+   "extra": {
+    "message": "Sensitive value copied to the system clipboard, where other apps (and keyboards) can read it.",
+    "metadata": {
+     "title": "Sensitive data copied to the clipboard",
+     "severity": "medium",
+     "cwe": [
+      "CWE-200"
+     ],
+     "masvs": [
+      "MASVS-PLATFORM-1",
+      "MASVS-STORAGE-2"
+     ],
+     "mastg": {
+      "ios": [
+       "MASTG-TEST-0276",
+       "MASTG-TEST-0278"
+      ]
+     },
+     "references": [
+      "https://api.flutter.dev/flutter/services/Clipboard/setData.html"
+     ],
+     "fix": "Avoid copying secrets. If the user must copy one (a recovery code), clear the clipboard after a short time.",
+     "fix-example": "await Clipboard.setData(ClipboardData(text: recoveryCode));\nFuture.delayed(const Duration(seconds: 30), () {\n  Clipboard.setData(const ClipboardData(text: ''));\n});\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.webview-javascript-enabled",
+   "path": "dart/webview.dart",
+   "start": {
+    "line": 8,
+    "col": 25,
+    "offset": 323
+   },
+   "end": {
+    "line": 8,
+    "col": 52,
+    "offset": 350
+   },
+   "extra": {
+    "message": "JavaScript is enabled in this WebView. It is needed for most web content, but it turns any injected HTML into script execution (XSS) inside the app.",
+    "metadata": {
+     "title": "WebView with JavaScript enabled",
+     "severity": "info",
+     "cwe": [
+      "CWE-79"
+     ],
+     "masvs": [
+      "MASVS-PLATFORM-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0252"
+      ],
+      "ios": [
+       "MASTG-TEST-0332"
+      ]
+     },
+     "references": [
+      "https://pub.dev/documentation/webview_flutter/latest/webview_flutter/JavaScriptMode.html"
+     ],
+     "fix": "Keep JavaScript disabled unless the page needs it; when it does, load only trusted HTTPS URLs and never build HTML from user or server input.",
+     "fix-example": "controller.setJavaScriptMode(JavaScriptMode.disabled);\n"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.webview-javascript-bridge",
+   "path": "dart/webview.dart",
+   "start": {
+    "line": 10,
+    "col": 7,
+    "offset": 410
+   },
+   "end": {
+    "line": 10,
+    "col": 28,
+    "offset": 431
+   },
+   "extra": {
+    "message": "A JavaScript channel exposes Dart code to the page. Any content loaded in this WebView (including injected scripts or a redirect to another site) can call it.",
+    "metadata": {
+     "title": "Native bridge exposed to WebView JavaScript",
+     "severity": "low",
+     "cwe": [
+      "CWE-749"
+     ],
+     "masvs": [
+      "MASVS-PLATFORM-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0334"
+      ],
+      "ios": [
+       "MASTG-TEST-0376"
+      ]
+     },
+     "references": [
+      "https://pub.dev/documentation/webview_flutter/latest/webview_flutter/WebViewController/addJavaScriptChannel.html"
+     ],
+     "fix": "Load only trusted HTTPS content in WebViews with a bridge, restrict navigation with a NavigationDelegate allowlist, and validate every message (origin and payload) in the handler.",
+     "fix-example": "controller\n  ..setNavigationDelegate(NavigationDelegate(\n    onNavigationRequest: (req) => Uri.parse(req.url).host == 'app.example.com'\n        ? NavigationDecision.navigate\n        : NavigationDecision.prevent,\n  ))\n  ..addJavaScriptChannel('Bridge', onMessageReceived: (msg) {\n    final data = jsonDecode(msg.message);\n    if (data is! Map || data['action'] is! String) return;\n    // ...\n  });\n"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.webview-load-html-interpolated",
+   "path": "dart/webview.dart",
+   "start": {
+    "line": 14,
+    "col": 3,
+    "offset": 630
+   },
+   "end": {
+    "line": 14,
+    "col": 47,
+    "offset": 674
+   },
+   "extra": {
+    "message": "HTML built by string interpolation is loaded into a WebView: if any of the values come from the user, a server or an AI response, they can inject script (XSS).",
+    "metadata": {
+     "title": "WebView loads HTML built from interpolated values",
+     "severity": "medium",
+     "cwe": [
+      "CWE-79"
+     ],
+     "masvs": [
+      "MASVS-PLATFORM-2",
+      "MASVS-CODE-4"
+     ],
+     "mastg": {
+      "ios": [
+       "MASTG-TEST-0332"
+      ]
+     },
+     "references": [
+      "https://owasp.org/www-community/attacks/xss/"
+     ],
+     "fix": "Escape every value with HtmlEscape (dart:convert) before putting it in HTML, or pass data to the page through a JavaScript channel as JSON.",
+     "fix-example": "// Before\ncontroller.loadHtmlString('<p>$message</p>');\n\n// After\nconst escape = HtmlEscape();\ncontroller.loadHtmlString('<p>${escape.convert(message)}</p>');\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.webview-file-access",
+   "path": "dart/webview.dart",
+   "start": {
+    "line": 21,
+    "col": 3,
+    "offset": 861
+   },
+   "end": {
+    "line": 21,
+    "col": 36,
+    "offset": 894
+   },
+   "extra": {
+    "message": "The WebView lets file:// pages read other local files (or any origin). A single injected page can then read the app's private files.",
+    "metadata": {
+     "title": "WebView allows file access from file URLs",
+     "severity": "high",
+     "cwe": [
+      "CWE-200",
+      "CWE-749"
+     ],
+     "masvs": [
+      "MASVS-PLATFORM-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0252"
+      ],
+      "ios": [
+       "MASTG-TEST-0335"
+      ]
+     },
+     "references": [
+      "https://inappwebview.dev/docs/webview/webview-settings",
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0252/"
+     ],
+     "fix": "Leave allowFileAccessFromFileURLs and allowUniversalAccessFromFileURLs off (the default). Load bundled pages with loadFlutterAsset / an asset loader instead of file:// URLs.",
+     "fix-example": "// Before\nInAppWebViewSettings(allowFileAccessFromFileURLs: true, allowUniversalAccessFromFileURLs: true)\n\n// After\nInAppWebViewSettings(allowFileAccessFromFileURLs: false, allowUniversalAccessFromFileURLs: false)\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.dart.zazil.dart.webview-file-access",
+   "path": "dart/webview.dart",
+   "start": {
+    "line": 23,
+    "col": 3,
+    "offset": 942
+   },
+   "end": {
+    "line": 23,
+    "col": 41,
+    "offset": 980
+   },
+   "extra": {
+    "message": "The WebView lets file:// pages read other local files (or any origin). A single injected page can then read the app's private files.",
+    "metadata": {
+     "title": "WebView allows file access from file URLs",
+     "severity": "high",
+     "cwe": [
+      "CWE-200",
+      "CWE-749"
+     ],
+     "masvs": [
+      "MASVS-PLATFORM-2"
+     ],
+     "mastg": {
+      "android": [
+       "MASTG-TEST-0252"
+      ],
+      "ios": [
+       "MASTG-TEST-0335"
+      ]
+     },
+     "references": [
+      "https://inappwebview.dev/docs/webview/webview-settings",
+      "https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0252/"
+     ],
+     "fix": "Leave allowFileAccessFromFileURLs and allowUniversalAccessFromFileURLs off (the default). Load bundled pages with loadFlutterAsset / an asset loader instead of file:// URLs.",
+     "fix-example": "// Before\nInAppWebViewSettings(allowFileAccessFromFileURLs: true, allowUniversalAccessFromFileURLs: true)\n\n// After\nInAppWebViewSettings(allowFileAccessFromFileURLs: false, allowUniversalAccessFromFileURLs: false)\n"
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.ios.zazil.ios.ats-arbitrary-loads-web-media",
+   "path": "ios/Runner/Info.plist",
+   "start": {
+    "line": 9,
+    "col": 3,
+    "offset": 336
+   },
+   "end": {
+    "line": 10,
+    "col": 10,
+    "offset": 391
+   },
+   "extra": {
+    "message": "App Transport Security is disabled for web views or media (NSAllowsArbitraryLoadsInWebContent / NSAllowsArbitraryLoadsForMedia).",
+    "metadata": {
+     "title": "ATS disabled for web content or media",
+     "severity": "medium",
+     "platform": "ios",
+     "cwe": [
+      "CWE-319"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "ios": [
+       "MASTG-TEST-0322"
+      ]
+     },
+     "references": [
+      "https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity"
+     ],
+     "fix": "Remove the key and load only HTTPS content in web views and players.",
+     "fix-example": "<!-- Remove -->\n<key>NSAllowsArbitraryLoadsInWebContent</key>\n<true/>\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.ios.zazil.ios.ats-insecure-http-exception",
+   "path": "ios/Runner/Info.plist",
+   "start": {
+    "line": 16,
+    "col": 5,
+    "offset": 539
+   },
+   "end": {
+    "line": 17,
+    "col": 12,
+    "offset": 596
+   },
+   "extra": {
+    "message": "App Transport Security allows cleartext HTTP for one or more domains (NSExceptionAllowsInsecureHTTPLoads).",
+    "metadata": {
+     "title": "ATS exception allows cleartext HTTP for a domain",
+     "severity": "medium",
+     "platform": "ios",
+     "cwe": [
+      "CWE-319"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "ios": [
+       "MASTG-TEST-0322"
+      ]
+     },
+     "references": [
+      "https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity"
+     ],
+     "fix": "Serve the domain over HTTPS and remove the exception. If a third-party host really has no HTTPS, limit the exception to that host and document why.",
+     "fix-example": "<!-- Remove -->\n<key>NSExceptionAllowsInsecureHTTPLoads</key>\n<true/>\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.ios.zazil.ios.ats-weak-tls-version",
+   "path": "ios/Runner/Info.plist",
+   "start": {
+    "line": 19,
+    "col": 5,
+    "offset": 653
+   },
+   "end": {
+    "line": 20,
+    "col": 29,
+    "offset": 721
+   },
+   "extra": {
+    "message": "App Transport Security accepts TLS 1.0 or 1.1 for a domain (NSExceptionMinimumTLSVersion).",
+    "metadata": {
+     "title": "ATS exception allows TLS 1.0 / 1.1",
+     "severity": "medium",
+     "platform": "ios",
+     "cwe": [
+      "CWE-326",
+      "CWE-757"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "ios": [
+       "MASTG-TEST-0342"
+      ]
+     },
+     "references": [
+      "https://mas.owasp.org/MASTG/tests/ios/MASVS-NETWORK/MASTG-TEST-0342/"
+     ],
+     "fix": "Remove NSExceptionMinimumTLSVersion (the default is TLS 1.2) or set it to TLSv1.2 or TLSv1.3.",
+     "fix-example": "<key>NSExceptionMinimumTLSVersion</key>\n<string>TLSv1.2</string>\n"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.ios.zazil.ios.ats-forward-secrecy-disabled",
+   "path": "ios/Runner/Info.plist",
+   "start": {
+    "line": 22,
+    "col": 5,
+    "offset": 786
+   },
+   "end": {
+    "line": 23,
+    "col": 13,
+    "offset": 843
+   },
+   "extra": {
+    "message": "App Transport Security does not require forward secrecy for a domain (NSExceptionRequiresForwardSecrecy = false).",
+    "metadata": {
+     "title": "ATS exception disables forward secrecy",
+     "severity": "low",
+     "platform": "ios",
+     "cwe": [
+      "CWE-327"
+     ],
+     "masvs": [
+      "MASVS-NETWORK-1"
+     ],
+     "mastg": {
+      "ios": [
+       "MASTG-TEST-0342"
+      ]
+     },
+     "references": [
+      "https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity/nsexceptiondomains"
+     ],
+     "fix": "Remove the key so the server must support ECDHE cipher suites.",
+     "fix-example": "<!-- Remove -->\n<key>NSExceptionRequiresForwardSecrecy</key>\n<false/>\n"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "zazil.ios.zazil.ios.file-sharing-enabled",
+   "path": "ios/Runner/Info.plist",
+   "start": {
+    "line": 34,
+    "col": 2,
+    "offset": 1099
+   },
+   "end": {
+    "line": 35,
+    "col": 9,
+    "offset": 1139
+   },
+   "extra": {
+    "message": "UIFileSharingEnabled exposes the app's Documents folder in Finder and the Files app. Anything the app writes there (databases, caches, exports) can be copied off the device.",
+    "metadata": {
+     "title": "Documents folder shared through Finder / Files (UIFileSharingEnabled)",
+     "severity": "low",
+     "platform": "ios",
+     "cwe": [
+      "CWE-538"
+     ],
+     "masvs": [
+      "MASVS-STORAGE-2"
+     ],
+     "mastg": {
+      "ios": [
+       "MASTG-TEST-0215"
+      ]
+     },
+     "references": [
+      "https://developer.apple.com/documentation/bundleresources/information_property_list/uifilesharingenabled"
+     ],
+     "fix": "Turn file sharing off unless it is a feature, and keep databases and secrets in Application Support (getApplicationSupportDirectory) instead of Documents.",
+     "fix-example": "<key>UIFileSharingEnabled</key>\n<false/>\n"
+    },
+    "severity": "INFO",
+    "fingerprint": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  }
+ ],
+ "errors": [],
+ "paths": {
+  "scanned": [
+   "android/app/build.gradle.kts",
+   "dart/code_auth.dart",
+   "dart/crypto.dart",
+   "dart/logging.dart",
+   "dart/network.dart",
+   "dart/protections.dart",
+   "dart/storage.dart",
+   "dart/webview.dart",
+   "ios/Runner/Info.plist"
+  ]
+ }
+}

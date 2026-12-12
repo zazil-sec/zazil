@@ -1,0 +1,22 @@
+[
+ {
+  "RuleID": "gcp-api-key",
+  "Description": "Uncovered a GCP API key, which could lead to unauthorized access to Google Cloud services and data breaches.",
+  "StartLine": 24,
+  "EndLine": 24,
+  "StartColumn": 28,
+  "EndColumn": 67,
+  "Match": "REDACTED\"",
+  "Secret": "REDACTED",
+  "File": "InjuredAndroid/app/google-services.json",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 4.6119494,
+  "Author": "",
+  "Email": "",
+  "Date": "",
+  "Message": "",
+  "Tags": [],
+  "Fingerprint": "InjuredAndroid/app/google-services.json:gcp-api-key:24"
+ }
+]

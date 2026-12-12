@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "zazil-sec"
+dynamic = ["version"]
+description = "Zazil Mobile Sec: local mobile app security scanner (native, Flutter, React Native and more) that maps findings to OWASP MASVS/MASTG and proposes validated fixes with AI agents."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Christian Vargas" }]
+keywords = ["mobile-security", "masvs", "mastg", "owasp", "sast", "flutter", "android", "ios", "mobsf"]
+classifiers = [
+  "Development Status :: 1 - Planning",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Topic :: Security",
+  "Programming Language :: Python :: 3",
+]
+dependencies = [
+  "httpx>=0.27",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "pyyaml>=6",
+]
+
+[project.scripts]
+zazil = "zazil.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/zazil-sec/zazil"
+Repository = "https://github.com/zazil-sec/zazil"
+
+[tool.hatch.version]
+path = "src/zazil/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/zazil"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

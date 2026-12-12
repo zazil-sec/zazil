@@ -1,0 +1,65 @@
+# Zazil Mobile Sec for GitLab CI.
+#
+# Scans the repository's source with mobsfscan, Opengrep (Zazil's rules), Gitleaks and
+# OSV-Scanner, and publishes:
+#   - gl-sast-report.json: GitLab SAST report (merge request widget and vulnerability
+#     report on GitLab Ultimate);
+#   - gl-code-quality-report.json: Code Quality report (merge request widget, every tier);
+#   - zazil-out/: the full report (zazil-findings.json, SARIF, raw engine output).
+#
+# Use it from your .gitlab-ci.yml (copy this file into your repository, or include it):
+#
+#   include:
+#     - local: ci/zazil.gitlab-ci.yml
+#   variables:
+#     ZAZIL_FAIL_ON: high          # optional: fail the pipeline on high findings
+#
+# The job installs the engines as release binaries outside the repository (no
+# Docker-in-Docker needed).
+stages:
+  - test
+
+zazil:
+  stage: test
+  image: python:3.12-slim
+  variables:
+    ZAZIL_PATH: "."              # folder to scan, relative to the repository
+    ZAZIL_ENGINES: ""            # e.g. "opengrep,gitleaks"; empty runs all
+    ZAZIL_FAIL_ON: ""            # high, medium, low or info; empty never fails
+    ZAZIL_OFFLINE_DEPS: "false"  # "true": OSV-Scanner downloads its databases instead of querying osv.dev
+    # Where to install Zazil from. While the repository is private, point it to a copy
+    # you can reach (a fork, a mirror, or a wheel in your package registry).
+    ZAZIL_PIP_SPEC: "git+https://github.com/zazil-sec/zazil.git@main"
+    ZAZIL_TOOLS: "local"
+    PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends curl git ca-certificates > /dev/null
+    - python -m pip install --quiet "${ZAZIL_PIP_SPEC}"
+    - export ZAZIL_ENGINES_TO_INSTALL="${ZAZIL_ENGINES:-opengrep,gitleaks,osv-scanner,mobsfscan}"
+    - ENGINES_BIN="$(ZAZIL_ENGINES="${ZAZIL_ENGINES_TO_INSTALL}" bash "$(python -c 'import pathlib, zazil; print(pathlib.Path(zazil.__file__).parent / "ci" / "install-engines.sh")')" /opt/zazil-engines | tail -n1)"
+    - export PATH="${ENGINES_BIN}:${PATH}"
+  script:
+    - |
+      set +e
+      args="scan ${ZAZIL_PATH} -o zazil-out"
+      [ -n "${ZAZIL_ENGINES}" ] && args="${args} --engines ${ZAZIL_ENGINES}"
+      [ -n "${ZAZIL_FAIL_ON}" ] && args="${args} --fail-on ${ZAZIL_FAIL_ON}"
+      [ "${ZAZIL_OFFLINE_DEPS}" = "true" ] && args="${args} --offline-deps"
+      zazil ${args}
+      code=$?
+      set -e
+      report="$(dirname "$(find zazil-out -name zazil-findings.json -print -quit)")"
+      if [ "${report}" = "." ]; then echo "Zazil wrote no report (exit code ${code})"; exit "${code}"; fi
+      prefix="${ZAZIL_PATH#./}"; [ "${prefix}" = "." ] && prefix=""
+      zazil export "${report}" --format gitlab-sast --path-prefix "${prefix}" -o gl-sast-report.json
+      zazil export "${report}" --format codequality --path-prefix "${prefix}" -o gl-code-quality-report.json
+      exit "${code}"
+  artifacts:
+    when: always
+    paths:
+      - zazil-out/
+      - gl-sast-report.json
+      - gl-code-quality-report.json
+    reports:
+      sast: gl-sast-report.json
+      codequality: gl-code-quality-report.json

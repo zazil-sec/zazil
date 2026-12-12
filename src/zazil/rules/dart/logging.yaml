@@ -1,0 +1,115 @@
+# Zazil rules for Dart / Flutter: logging (MASVS-STORAGE-2).
+rules:
+  - id: zazil.dart.sensitive-data-logged
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      A secret (password, token, key...) is written to the log. On Android, logcat is
+      readable over adb and by crash/bug-report tools; Flutter's print and debugPrint
+      also log in release builds.
+    metadata:
+      title: Sensitive data written to logs
+      severity: medium
+      cwe: [CWE-532]
+      masvs: [MASVS-STORAGE-2]
+      mastg: {android: [MASTG-TEST-0231], ios: [MASTG-TEST-0297]}
+      references:
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/
+      fix: >-
+        Do not log secrets. If the log line is needed for debugging, guard it with
+        kDebugMode and mask the value.
+      fix-example: |
+        // Before
+        print('Login ok, token: $token');
+
+        // After
+        if (kDebugMode) debugPrint('Login ok, token: ${token.substring(0, 4)}...');
+    # Taint mode: a variable whose name looks secret flows (directly, through
+    # string interpolation or a helper's return value) into a logging call.
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern: $X
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i)^(?:[\w]+\.)*_?\w*(password|passwd|pwd|token|secret|api_?key|private_?key|credential|jwt|bearer|otp|cvv|card_?number|mnemonic|seed_?phrase)\w*$
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i)^(?!.*(controller|field|label|hint|visible|obscure\w*|length|type|expir\w*|policy|error|node|key\w*name)$)
+    pattern-sanitizers:
+      - pattern: $S.substring(...)
+      - pattern: mask(...)
+      - pattern: $S.length
+      - pattern: $S.isEmpty
+      - pattern: $S.isNotEmpty
+      - pattern: $S == null
+      - pattern: $S != null
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: print($MSG)
+              - pattern: debugPrint($MSG, ...)
+              - pattern: log($MSG, ...)
+              - pattern: developer.log($MSG, ...)
+              - pattern: $LOGGER.d($MSG, ...)
+              - pattern: $LOGGER.i($MSG, ...)
+              - pattern: $LOGGER.v($MSG, ...)
+              - pattern: $LOGGER.w($MSG, ...)
+              - pattern: $LOGGER.e($MSG, ...)
+              - pattern: $LOGGER.t($MSG, ...)
+              - pattern: $LOGGER.info($MSG, ...)
+              - pattern: $LOGGER.fine($MSG, ...)
+              - pattern: $LOGGER.debug($MSG, ...)
+          - focus-metavariable: $MSG
+          - pattern-not-inside: |
+              if (kDebugMode) { ... }
+          - pattern-not-inside: |
+              if (kDebugMode) $S;
+          - pattern-not-inside: |
+              assert(...);
+
+  - id: zazil.dart.dio-log-interceptor
+    languages: [dart]
+    severity: INFO
+    message: >-
+      Dio's logging interceptor prints request headers (including Authorization) and,
+      when enabled, request and response bodies. Left on in release builds it leaks
+      tokens and personal data to the device log.
+    metadata:
+      title: HTTP logging interceptor not restricted to debug builds
+      severity: low
+      cwe: [CWE-532]
+      masvs: [MASVS-STORAGE-2]
+      mastg: {android: [MASTG-TEST-0231], ios: [MASTG-TEST-0297]}
+      references:
+        - https://pub.dev/documentation/dio/latest/dio/LogInterceptor-class.html
+      fix: >-
+        Add the interceptor only in debug builds, and turn off headers and bodies that
+        carry credentials.
+      fix-example: |
+        // Before
+        dio.interceptors.add(LogInterceptor(requestBody: true, responseBody: true));
+
+        // After
+        if (kDebugMode) {
+          dio.interceptors.add(LogInterceptor(requestHeader: false, requestBody: false, responseBody: false));
+        }
+    patterns:
+      - pattern-either:
+          - pattern: LogInterceptor(...)
+          - pattern: PrettyDioLogger(...)
+          - pattern: TalkerDioLogger(...)
+          - pattern: CurlLoggerDioInterceptor(...)
+      - pattern-not-inside: |
+          if (kDebugMode) { ... }
+      - pattern-not-inside: |
+          if (kDebugMode) $S;
+      - pattern-not-inside: |
+          if (!kReleaseMode) { ... }
+      - pattern-not-inside: |
+          if ($COND && kDebugMode) { ... }
+      - pattern-not-inside: |
+          if (kDebugMode && $COND) { ... }
+      - pattern-not-inside: 'kDebugMode ? $A : $B'
+      - pattern-not-inside: |
+          assert(...);

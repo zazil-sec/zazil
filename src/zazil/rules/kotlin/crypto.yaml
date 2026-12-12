@@ -1,0 +1,148 @@
+# Zazil rules for Kotlin Multiplatform: cryptography (MASVS-CRYPTO), for the KMP
+# crypto libraries (cryptography-kotlin, krypto, okio) and kotlin.random.
+rules:
+  - id: zazil.kotlin.hardcoded-crypto-key
+    languages: [kotlin]
+    severity: ERROR
+    message: >-
+      Encryption key built from a string literal in the code. Anyone with the app
+      package can recover it.
+    metadata:
+      title: Hardcoded encryption key
+      severity: high
+      cwe: [CWE-321, CWE-798]
+      masvs: [MASVS-CRYPTO-2]
+      mastg: {android: [MASTG-TEST-0212], ios: [MASTG-TEST-0213]}
+      references:
+        - https://whyoleg.github.io/cryptography-kotlin/
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0212/
+      fix: >-
+        Generate the key on the device (keyGenerator().generateKey()) and keep it in the
+        Keychain / Keystore, or derive it from the user's secret with PBKDF2 and a
+        random salt.
+      fix-example: |
+        // Before
+        val key = aes.keyDecoder().decodeFromByteArray(AES.Key.Format.RAW, "0123456789abcdef".encodeToByteArray())
+
+        // After
+        val key = aes.keyGenerator(AES.Key.Size.B256).generateKey()
+        // persist key.encodeToByteArray(AES.Key.Format.RAW) in the Keychain / Keystore
+    pattern-either:
+      - pattern: $D.decodeFromByteArray($F, "...".encodeToByteArray())
+      - pattern: $D.decodeFromByteArrayBlocking($F, "...".encodeToByteArray())
+      - pattern: $D.decodeFromByteArray($F, "...".toByteArray())
+      - pattern: SecretKeySpec("...".toByteArray(), ...)
+      - pattern: SecretKeySpec("...".encodeToByteArray(), ...)
+
+  - id: zazil.kotlin.weak-hash
+    languages: [kotlin]
+    severity: WARNING
+    message: >-
+      MD5 and SHA-1 are broken: collisions can be computed, so they must not protect
+      passwords, signatures or integrity checks.
+    metadata:
+      title: Weak hash algorithm (MD5 or SHA-1)
+      severity: medium
+      cwe: [CWE-327, CWE-328]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {ios: [MASTG-TEST-0211]}
+      references:
+        - https://whyoleg.github.io/cryptography-kotlin/
+      fix: >-
+        Use SHA-256 or better for integrity, HMAC-SHA256 for authentication and PBKDF2
+        (or Argon2) with a random salt for passwords.
+      fix-example: |
+        // Before
+        val digest = provider.get(MD5).hasher().hash(data)
+
+        // After
+        val digest = provider.get(SHA256).hasher().hash(data)
+    pattern-either:
+      - pattern: $P.get(MD5)
+      - pattern: $P.get(SHA1)
+      - pattern: MD5.digest(...)
+      - pattern: SHA1.digest(...)
+      - pattern: $X.encodeUtf8().md5()
+      - pattern: $X.encodeUtf8().sha1()
+      - pattern: $X.md5()
+      - pattern: $X.sha1()
+
+  - id: zazil.kotlin.broken-cipher
+    languages: [kotlin]
+    severity: WARNING
+    message: >-
+      AES in ECB mode encrypts equal blocks to equal ciphertext, which leaks the data's
+      patterns.
+    metadata:
+      title: Broken cipher or ECB mode
+      severity: medium
+      cwe: [CWE-327]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0221], ios: [MASTG-TEST-0210]}
+      references:
+        - https://whyoleg.github.io/cryptography-kotlin/
+      fix: >-
+        Use AES-GCM with a random nonce per message.
+      fix-example: |
+        // Before
+        val aes = provider.get(AES.ECB)
+
+        // After
+        val aes = provider.get(AES.GCM)
+        val ciphertext = key.cipher().encrypt(plaintext)   // random nonce prepended
+    pattern-either:
+      - pattern: $P.get(AES.ECB)
+      - pattern: $P.get(DES)
+      - pattern: $P.get(TripleDES)
+
+  - id: zazil.kotlin.insecure-random
+    languages: [kotlin]
+    severity: WARNING
+    message: >-
+      kotlin.random.Random is not cryptographically secure and must not generate
+      tokens, keys, salts, IVs or codes.
+    metadata:
+      title: Non-cryptographic random generator used for a security value
+      severity: medium
+      cwe: [CWE-338]
+      masvs: [MASVS-CRYPTO-1]
+      mastg: {android: [MASTG-TEST-0204], ios: [MASTG-TEST-0311]}
+      references:
+        - https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.random/-random/
+        - https://whyoleg.github.io/cryptography-kotlin/
+      fix: >-
+        Use a secure generator: CryptographyRandom (cryptography-kotlin) in common code,
+        SecureRandom on Android/JVM, SecRandomCopyBytes on iOS.
+      fix-example: |
+        // Before
+        val token = Random.nextBytes(32).toHexString()
+
+        // After
+        val token = CryptographyRandom.nextBytes(32).toHexString()
+    patterns:
+      - pattern-either:
+          - pattern: Random.$M(...)
+          - pattern: Random($SEED).$M(...)
+          - pattern: ($A..$B).random()
+      - pattern-not: CryptographyRandom.$M(...)
+      - pattern-either:
+          - patterns:
+              - pattern-inside: |
+                  fun $FUNC(...): $T { ... }
+              - metavariable-regex:
+                  metavariable: $FUNC
+                  regex: (?i).*(token|secret|password|passwd|salt|nonce|otp|key|\biv\b|session|pin\b|code(?!c)).*
+          - patterns:
+              - pattern-inside: |
+                  fun $FUNC(...): $T = $E
+              - metavariable-regex:
+                  metavariable: $FUNC
+                  regex: (?i).*(token|secret|password|passwd|salt|nonce|otp|key|\biv\b|session|pin\b|code(?!c)).*
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: val $VAR = $E
+                  - pattern-inside: var $VAR = $E
+                  - pattern-inside: $VAR = $E
+              - metavariable-regex:
+                  metavariable: $VAR
+                  regex: (?i).*(token|secret|password|salt|nonce|otp|key|session|\biv\b|code).*

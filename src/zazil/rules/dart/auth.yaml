@@ -1,0 +1,35 @@
+# Zazil rules for Dart / Flutter: authentication (MASVS-AUTH).
+rules:
+  - id: zazil.dart.biometric-not-crypto-bound
+    languages: [dart]
+    severity: INFO
+    message: >-
+      local_auth only returns true or false. If that result unlocks data or a session,
+      it can be bypassed on a rooted or jailbroken device by hooking the call (Frida).
+    metadata:
+      title: Biometric check not bound to a cryptographic key
+      severity: info
+      cwe: [CWE-287]
+      masvs: [MASVS-AUTH-2]
+      mastg: {android: [MASTG-TEST-0327], ios: [MASTG-TEST-0266]}
+      references:
+        - https://pub.dev/packages/local_auth
+        - https://mas.owasp.org/MASTG/tests/ios/MASVS-AUTH/MASTG-TEST-0266/
+      fix: >-
+        Protect the secret itself with biometrics: store it in the Keychain/Keystore with
+        an access control that requires biometric authentication (for example
+        flutter_secure_storage with biometric options, or biometric_storage), so the
+        data cannot be read without a real biometric match.
+      fix-example: |
+        // Before
+        if (await LocalAuthentication().authenticate(localizedReason: 'Unlock')) {
+          token = await prefs.getString('token');
+        }
+
+        // After (pubspec.yaml: biometric_storage)
+        final store = await BiometricStorage().getStorage('token',
+            options: StorageFileInitOptions(authenticationRequired: true));
+        final token = await store.read(); // prompts for biometrics, key-bound
+    pattern-either:
+      - pattern: '$A.authenticate(..., localizedReason: $R, ...)'
+      - pattern: $A.authenticateWithBiometrics(...)

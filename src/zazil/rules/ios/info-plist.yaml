@@ -1,0 +1,130 @@
+# Zazil rules for the iOS Info.plist of a Flutter (or native) project.
+# mobsfscan already reports NSAllowsArbitraryLoads; these cover the rest of ATS
+# and file sharing. Plain-text rules, matched on XML property lists only.
+rules:
+  - id: zazil.ios.ats-insecure-http-exception
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["*Info.plist", "*Info-*.plist"]
+    message: >-
+      App Transport Security allows cleartext HTTP for one or more domains
+      (NSExceptionAllowsInsecureHTTPLoads).
+    metadata:
+      title: ATS exception allows cleartext HTTP for a domain
+      severity: medium
+      platform: ios
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {ios: [MASTG-TEST-0322]}
+      references:
+        - https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity
+      fix: >-
+        Serve the domain over HTTPS and remove the exception. If a third-party host
+        really has no HTTPS, limit the exception to that host and document why.
+      fix-example: |
+        <!-- Remove -->
+        <key>NSExceptionAllowsInsecureHTTPLoads</key>
+        <true/>
+    pattern-regex: <key>\s*NSExceptionAllowsInsecureHTTPLoads\s*</key>\s*<true\s*/>
+
+  - id: zazil.ios.ats-arbitrary-loads-web-media
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["*Info.plist", "*Info-*.plist"]
+    message: >-
+      App Transport Security is disabled for web views or media
+      (NSAllowsArbitraryLoadsInWebContent / NSAllowsArbitraryLoadsForMedia).
+    metadata:
+      title: ATS disabled for web content or media
+      severity: medium
+      platform: ios
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {ios: [MASTG-TEST-0322]}
+      references:
+        - https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity
+      fix: >-
+        Remove the key and load only HTTPS content in web views and players.
+      fix-example: |
+        <!-- Remove -->
+        <key>NSAllowsArbitraryLoadsInWebContent</key>
+        <true/>
+    pattern-regex: <key>\s*NSAllowsArbitraryLoads(InWebContent|ForMedia)\s*</key>\s*<true\s*/>
+
+  - id: zazil.ios.ats-weak-tls-version
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["*Info.plist", "*Info-*.plist"]
+    message: >-
+      App Transport Security accepts TLS 1.0 or 1.1 for a domain
+      (NSExceptionMinimumTLSVersion).
+    metadata:
+      title: ATS exception allows TLS 1.0 / 1.1
+      severity: medium
+      platform: ios
+      cwe: [CWE-326, CWE-757]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {ios: [MASTG-TEST-0342]}
+      references:
+        - https://mas.owasp.org/MASTG/tests/ios/MASVS-NETWORK/MASTG-TEST-0342/
+      fix: >-
+        Remove NSExceptionMinimumTLSVersion (the default is TLS 1.2) or set it to
+        TLSv1.2 or TLSv1.3.
+      fix-example: |
+        <key>NSExceptionMinimumTLSVersion</key>
+        <string>TLSv1.2</string>
+    pattern-regex: <key>\s*NSExceptionMinimumTLSVersion\s*</key>\s*<string>\s*TLSv1\.[01]\s*</string>
+
+  - id: zazil.ios.ats-forward-secrecy-disabled
+    languages: [regex]
+    severity: INFO
+    paths:
+      include: ["*Info.plist", "*Info-*.plist"]
+    message: >-
+      App Transport Security does not require forward secrecy for a domain
+      (NSExceptionRequiresForwardSecrecy = false).
+    metadata:
+      title: ATS exception disables forward secrecy
+      severity: low
+      platform: ios
+      cwe: [CWE-327]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {ios: [MASTG-TEST-0342]}
+      references:
+        - https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity/nsexceptiondomains
+      fix: >-
+        Remove the key so the server must support ECDHE cipher suites.
+      fix-example: |
+        <!-- Remove -->
+        <key>NSExceptionRequiresForwardSecrecy</key>
+        <false/>
+    pattern-regex: <key>\s*NSExceptionRequiresForwardSecrecy\s*</key>\s*<false\s*/>
+
+  - id: zazil.ios.file-sharing-enabled
+    languages: [regex]
+    severity: INFO
+    paths:
+      include: ["*Info.plist", "*Info-*.plist"]
+    message: >-
+      UIFileSharingEnabled exposes the app's Documents folder in Finder and the Files
+      app. Anything the app writes there (databases, caches, exports) can be copied off
+      the device.
+    metadata:
+      title: Documents folder shared through Finder / Files (UIFileSharingEnabled)
+      severity: low
+      platform: ios
+      cwe: [CWE-538]
+      masvs: [MASVS-STORAGE-2]
+      mastg: {ios: [MASTG-TEST-0215]}
+      references:
+        - https://developer.apple.com/documentation/bundleresources/information_property_list/uifilesharingenabled
+      fix: >-
+        Turn file sharing off unless it is a feature, and keep databases and secrets in
+        Application Support (getApplicationSupportDirectory) instead of Documents.
+      fix-example: |
+        <key>UIFileSharingEnabled</key>
+        <false/>
+    pattern-regex: <key>\s*UIFileSharingEnabled\s*</key>\s*<true\s*/>

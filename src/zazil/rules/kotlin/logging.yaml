@@ -1,0 +1,100 @@
+# Zazil rules for Kotlin Multiplatform: logging (MASVS-STORAGE-2).
+rules:
+  - id: zazil.kotlin.sensitive-data-logged
+    languages: [kotlin]
+    severity: WARNING
+    message: >-
+      A secret (password, token, key...) is written to the log through println,
+      Napier, Kermit or NSLog. They write to logcat and the iOS system log in release
+      builds too.
+    metadata:
+      title: Sensitive data written to logs
+      severity: medium
+      cwe: [CWE-532]
+      masvs: [MASVS-STORAGE-2]
+      mastg: {android: [MASTG-TEST-0231], ios: [MASTG-TEST-0297]}
+      references:
+        - https://github.com/AAkira/Napier
+        - https://kermit.touchlab.co/docs/
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0231/
+      fix: >-
+        Do not log secrets; mask them or log only that they exist. Install log writers
+        (Napier.base, Kermit's setLogWriters) in debug builds only, or set Kermit's
+        minimum severity to Severity.Assert in release.
+      fix-example: |
+        // Before
+        Napier.d("Login ok, token: $token")
+
+        // After
+        Napier.d("Login ok, token: ${token.take(4)}...")
+        // and in the app's init: if (isDebug) Napier.base(DebugAntilog())
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern: $X
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i)^(?:[\w]+\.)*_?\w*(password|passwd|pwd|token|secret|api_?key|private_?key|credential|jwt|bearer|otp|cvv|card_?number|mnemonic|seed_?phrase)\w*$
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i)^(?!.*(field|label|hint|visible|secure\w*|length|count|type|expir\w*|policy|error|placeholder|style|valid|changed|state)$)
+    pattern-sanitizers:
+      - pattern: $S.length
+      - pattern: $S.take(...)
+      - pattern: $S.isEmpty()
+      - pattern: $S.isNullOrEmpty()
+      - pattern: $S.isBlank()
+      - pattern: $S == null
+      - pattern: $S != null
+      - pattern: mask(...)
+    pattern-sinks:
+      - pattern-either:
+          - pattern: println(...)
+          - pattern: print(...)
+          - pattern: NSLog(...)
+          - pattern: Napier.$M(...)
+          - pattern: Logger.$M(...)
+          - pattern: $LOG.d(...)
+          - pattern: $LOG.i(...)
+          - pattern: $LOG.v(...)
+          - pattern: $LOG.w(...)
+          - pattern: $LOG.e(...)
+
+  - id: zazil.kotlin.ktor-logging-in-release
+    languages: [kotlin]
+    severity: INFO
+    message: >-
+      Ktor's Logging plugin logs headers or bodies (LogLevel.ALL, HEADERS or BODY).
+      Unless it is limited to debug builds, the Authorization header, tokens and
+      personal data in requests and responses end up in the log.
+    metadata:
+      title: HTTP client logging of headers or bodies not restricted to debug builds
+      severity: low
+      cwe: [CWE-532]
+      masvs: [MASVS-STORAGE-2]
+      mastg: {android: [MASTG-TEST-0231], ios: [MASTG-TEST-0297]}
+      references:
+        - https://ktor.io/docs/client-logging.html
+      fix: >-
+        Install the plugin only in debug builds, and hide the Authorization header with
+        sanitizeHeader.
+      fix-example: |
+        // Before
+        install(Logging) { level = LogLevel.ALL }
+
+        // After
+        if (isDebug) {
+            install(Logging) {
+                level = LogLevel.HEADERS
+                sanitizeHeader { header -> header == HttpHeaders.Authorization }
+            }
+        }
+    patterns:
+      - pattern-either:
+          - pattern: level = LogLevel.ALL
+          - pattern: level = LogLevel.BODY
+          - pattern: level = LogLevel.HEADERS
+      - pattern-inside: |
+          install(Logging) { ... }
+      - pattern-not-inside: |
+          if ($DEBUG) { ... }

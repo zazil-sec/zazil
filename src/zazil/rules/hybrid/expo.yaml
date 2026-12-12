@@ -1,0 +1,89 @@
+# Zazil rules for Expo / React Native app config (app.json, app.config.js / .ts).
+# In a managed Expo project there is no AndroidManifest.xml or Info.plist in the repo:
+# these settings are what mobsfscan would otherwise check there.
+rules:
+  - id: zazil.hybrid.expo-cleartext-traffic
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["app.json", "app.config.js", "app.config.ts"]
+    message: >-
+      usesCleartextTraffic is true (expo-build-properties): the Android app may send and
+      receive data over plain HTTP.
+    metadata:
+      title: Expo config allows cleartext HTTP traffic
+      severity: medium
+      platform: android
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {android: [MASTG-TEST-0237]}
+      references:
+        - https://docs.expo.dev/versions/latest/sdk/build-properties/
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0237/
+      fix: >-
+        Remove usesCleartextTraffic and use HTTPS for every endpoint.
+      fix-example: |
+        // Before (app.json)
+        ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+
+        // After
+        ["expo-build-properties", { "android": {} }]
+    pattern-regex: \busesCleartextTraffic["']?\s*:\s*true\b
+
+  - id: zazil.hybrid.expo-ats-arbitrary-loads
+    languages: [regex]
+    severity: WARNING
+    paths:
+      include: ["app.json", "app.config.js", "app.config.ts"]
+    message: >-
+      ios.infoPlist turns App Transport Security off (NSAllowsArbitraryLoads), so the iOS
+      app may use plain HTTP.
+    metadata:
+      title: Expo config disables App Transport Security
+      severity: medium
+      platform: ios
+      cwe: [CWE-319]
+      masvs: [MASVS-NETWORK-1]
+      mastg: {ios: [MASTG-TEST-0322]}
+      references:
+        - https://docs.expo.dev/versions/latest/config/app/#infoplist
+        - https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity
+      fix: >-
+        Remove NSAllowsArbitraryLoads. If one host really has no HTTPS, add an exception
+        for that host only (NSExceptionDomains).
+      fix-example: |
+        // Before (app.json)
+        "ios": { "infoPlist": { "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true } } }
+
+        // After
+        "ios": { "infoPlist": {} }
+    pattern-regex: \bNSAllowsArbitraryLoads["']?\s*:\s*true\b
+
+  - id: zazil.hybrid.expo-allow-backup
+    languages: [regex]
+    severity: INFO
+    paths:
+      include: ["app.json", "app.config.js", "app.config.ts"]
+    message: >-
+      android.allowBackup is true: the app's files (AsyncStorage, databases, caches) are
+      copied to cloud backups and can be extracted with adb on debuggable devices.
+    metadata:
+      title: Expo config allows Android backups of app data
+      severity: low
+      platform: android
+      cwe: [CWE-530]
+      masvs: [MASVS-STORAGE-2]
+      mastg: {android: [MASTG-TEST-0216]}
+      references:
+        - https://docs.expo.dev/versions/latest/config/app/#allowbackup
+        - https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0216/
+      fix: >-
+        Set allowBackup to false, or keep it and make sure no secret is stored outside the
+        Keystore.
+      fix-example: |
+        // Before (app.json)
+        "android": { "allowBackup": true }
+
+        // After
+        "android": { "allowBackup": false }
+    pattern-regex: \ballowBackup["']?\s*:\s*true\b

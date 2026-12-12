@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zazil Mobile Sec</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --text: #1d2330; --muted: #5d6677; --line: #e2e5eb;
+    --accent: #0f766e; --accent-soft: #e6f4f2; --high: #c62828; --warning: #b26a00; --info: #2f5fb3; --hotspot: #7b3fb0; --secure: #2e7d32;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12151b; --panel: #1b1f27; --text: #e6e8ec; --muted: #9aa3b2; --line: #2c323d;
+      --accent: #2dd4bf; --accent-soft: #15302d; --high: #ef5350; --warning: #ffb74d; --info: #64b5f6; --hotspot: #ce93d8; --secure: #81c784; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 18px; margin: 0; }
+  header h1 a { color: inherit; text-decoration: none; }
+  header .tagline { color: var(--muted); font-size: 13px; }
+  header .status { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; }
+  .dot.up { background: var(--secure); } .dot.down { background: var(--high); }
+  main { padding: 20px 24px; max-width: 1280px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 12px; }
+  .bar-title { display: flex; align-items: center; gap: 12px; margin: 4px 0 16px; flex-wrap: wrap; }
+  .bar-title h2 { font-size: 22px; text-transform: none; letter-spacing: 0; color: var(--text); margin: 0; }
+  .bar-title .grow { flex: 1; }
+  .crumb { font-size: 13px; color: var(--muted); text-decoration: none; }
+  .crumb:hover { color: var(--accent); }
+  .drop { border: 2px dashed var(--line); border-radius: 8px; padding: 22px 12px; text-align: center; cursor: pointer; color: var(--muted); }
+  .drop.over { border-color: var(--accent); color: var(--text); }
+  .drop strong { color: var(--text); display: block; word-break: break-all; }
+  label.opt { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+  button, .btn { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 7px 12px; border-radius: 6px; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--high); }
+  button.wide { width: 100%; margin-top: 16px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .log { font: 12px/1.5 ui-monospace, Consolas, monospace; background: var(--bg); border-radius: 6px; padding: 8px; margin-top: 8px; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+  .error { color: var(--high); font-size: 14px; margin-top: 10px; white-space: pre-wrap; }
+  .error:empty { display: none; }
+  .history { list-style: none; padding: 0; margin: 0; }
+  .history li { padding: 8px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; }
+  .history li:hover { background: var(--bg); }
+  .history li.active { border-color: var(--accent); }
+  .meta { font-size: 12px; color: var(--muted); }
+  .empty { color: var(--muted); font-size: 14px; }
+  .summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 16px; }
+  .tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 92px; }
+  .tile .n { font-size: 22px; font-weight: 600; }
+  .tile .l { font-size: 12px; color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .finding { border-left: 4px solid var(--line); padding: 8px 12px; margin: 8px 0; background: var(--bg); border-radius: 0 6px 6px 0; }
+  .finding.high { border-color: var(--high); } .finding.warning { border-color: var(--warning); }
+  .finding.info { border-color: var(--info); } .finding.hotspot { border-color: var(--hotspot); } .finding.secure { border-color: var(--secure); }
+  .finding .t { font-weight: 600; }
+  .finding .s { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  .finding .d { font-size: 13px; color: var(--muted); white-space: pre-wrap; margin-top: 4px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .tabs button.on { border-color: var(--accent); color: var(--accent); }
+  .finding.medium { border-color: var(--warning); } .finding.low { border-color: var(--info); }
+  .finding .loc { font: 12px ui-monospace, Consolas, monospace; color: var(--text); margin-top: 2px; word-break: break-all; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .chip { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); text-decoration: none; background: var(--panel); }
+  a.chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.masvs, .chip.stack { border-color: var(--accent); color: var(--accent); }
+  .chip.stack { font-size: 12px; background: var(--accent-soft); }
+  .groups { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+  .groups button { font-size: 13px; padding: 4px 10px; }
+  .groups button.on { border-color: var(--accent); color: var(--accent); }
+  details.more summary { cursor: pointer; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .finding pre.fix { font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; overflow-x: auto; margin: 6px 0 0; }
+  input.path, input.text { width: 100%; font: 13px ui-monospace, Consolas, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); margin-top: 4px; }
+  input.text { font: 14px system-ui, sans-serif; }
+  .field { margin-top: 16px; font-size: 13px; color: var(--muted); }
+  .field .hint { font-size: 12px; margin-top: 4px; }
+  .engines { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .engines label.opt { margin-top: 4px; }
+  details.adv { margin-top: 16px; font-size: 14px; }
+  details.adv summary { cursor: pointer; color: var(--muted); }
+  .tools { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .chip.engine { border-style: dashed; }
+  .folder { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); word-break: break-all; margin-top: 8px; }
+  .form { max-width: 640px; }
+  .or { text-align: center; color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+  /* Projects grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+  .card:hover { border-color: var(--accent); }
+  .card .name { font-weight: 600; font-size: 16px; word-break: break-word; }
+  .card .id { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); word-break: break-all; }
+  .card .foot { margin-top: auto; padding-top: 8px; font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .sevbar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); margin-top: 6px; }
+  .sevbar span { display: block; }
+  .counts { display: flex; gap: 10px; font-size: 12px; color: var(--muted); }
+  .counts b { font-weight: 600; }
+  .badge { font-size: 11px; border-radius: 999px; padding: 1px 8px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+  .badge.err { background: transparent; color: var(--high); border-color: var(--high); }
+  .card-top { display: flex; align-items: center; gap: 12px; }
+  .logos { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .logos.placeholder { width: 30px; height: 30px; border-radius: 8px; border: 1px dashed var(--line); color: var(--muted); align-items: center; justify-content: center; font-size: 13px; }
+  svg.logo { display: block; flex-shrink: 0; }
+  .chip.stack { display: inline-flex; align-items: center; gap: 5px; }
+  .hero { text-align: center; padding: 48px 16px; }
+  .hero p { color: var(--muted); }
+  /* App facts */
+  .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 16px; margin: 12px 0 4px; }
+  .facts div { min-width: 0; }
+  .facts .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .facts .v { font-size: 14px; word-break: break-all; }
+  /* Progress */
+  .progress-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .progress-head .big { font-size: 18px; font-weight: 600; }
+  .pbar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 12px 0 16px; }
+  .pbar > span { display: block; height: 100%; background: var(--accent); transition: width .4s; }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .steps li:last-child { border-bottom: 0; }
+  .steps .ic { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; margin-top: 1px; }
+  .steps li.done .ic { background: var(--secure); border-color: var(--secure); color: #fff; }
+  .steps li.skipped .ic { border-color: var(--warning); color: var(--warning); }
+  .steps li.error .ic { background: var(--high); border-color: var(--high); color: #fff; }
+  .steps li.running .ic { border-color: var(--accent); border-top-color: transparent; animation: spin 1s linear infinite; }
+  .steps li.pending { color: var(--muted); }
+  .steps li.running .lb { font-weight: 600; }
+  .steps .dt { font-size: 12px; color: var(--muted); word-break: break-word; }
+  .steps li.error .dt { color: var(--high); }
+  .steps .tm { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); text-align: right; white-space: nowrap; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); max-width: 560px; width: 92vw; }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="#/">Zazil Mobile Sec</a></h1>
+  <span class="tagline">Claridad sobre la seguridad de tu app.</span>
+  <span class="status" id="status"><span class="dot"></span>Checking MobSF...</span>
+</header>
+<main id="view"></main>
+<script>
+const $ = (id) => document.getElementById(id);
+const LEVELS = [["high", "High"], ["warning", "Warning"], ["info", "Info"], ["hotspot", "Hotspot"], ["secure", "Secure"]];
+const SEVERITIES = [["high", "High"], ["medium", "Medium"], ["low", "Low"], ["info", "Info"]];
+const SEV_COLOR = { high: "var(--high)", medium: "var(--warning)", low: "var(--info)", info: "var(--hotspot)" };
+const FW = { flutter: "Flutter", "react-native": "React Native", ionic: "Ionic", capacitor: "Capacitor", cordova: "Cordova", maui: ".NET MAUI / Xamarin", kmp: "Kotlin Multiplatform", unity: "Unity", expo: "Expo", android: "Android (native)", ios: "iOS (native)" };
+const KIND = { binary: "App binary", source: "Source code", "binary+source": "Binary + source" };
+const GROUP_LABEL = (g) => g.replace("MASVS-", "");
+let status = { tools: {} };
+let pollTimer = null;
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") node.className = v; else if (k.startsWith("on")) node.addEventListener(k.slice(2), v); else node.setAttribute(k, v);
+  }
+  for (const c of children) if (c != null && c !== false) node.append(c);
+  return node;
+}
+
+// replaceChildren turns null into the text "null": drop empty children first.
+const fill = (node, ...kids) => node.replaceChildren(...kids.filter((k) => k != null && k !== false));
+
+function errorText(res, data) {
+  // FastAPI validation errors come as {detail: [{loc, msg}]}.
+  const detail = Array.isArray(data.detail) ? data.detail.map((d) => `${(d.loc || []).slice(-1)[0]}: ${d.msg}`).join("; ") : data.detail;
+  return data.error || (detail ? `HTTP ${res.status}: ${detail}` : `HTTP ${res.status}`) +
+    (res.status === 422 ? " (if you just updated Zazil, restart zazil ui)" : "");
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(errorText(res, data));
+  return data;
+}
+
+const post = (path, body, method = "POST") => api(path, {
+  method, headers: { "X-Zazil": "1", "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+
+// Upload with progress (fetch has no upload progress events).
+function upload(form, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/scans");
+    xhr.setRequestHeader("X-Zazil", "1");
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    xhr.onload = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText); } catch (e) { /* not JSON */ }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+      else reject(new Error(errorText({ status: xhr.status }, data)));
+    };
+    xhr.onerror = () => reject(new Error("Could not reach the Zazil server"));
+    xhr.send(form);
+  });
+}
+
+async function checkStatus() {
+  try {
+    status = await api("/api/status");
+    const up = status.mobsf === "up";
+    fill($("status"), el("span", { class: "dot " + (up ? "up" : "down") }),
+      up ? `MobSF ready at ${status.mobsf_url}` : (status.message || "MobSF not reachable"));
+    $("status").title = status.message || "";
+    const tools = $("tools");
+    if (tools) tools.textContent = toolsText();
+  } catch (e) { $("status").textContent = "UI server not reachable"; }
+}
+const toolsText = () => "Engines on this computer: " + Object.values(status.tools || {}).map((x) => `${x.display_name} ${x.runner ? "(" + x.runner + ")" : "(not available)"}`).join(" · ");
+
+const when = (iso) => iso ? new Date(iso).toLocaleString() : "";
+const ago = (iso) => {
+  if (!iso) return "";
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return new Date(iso).toLocaleDateString();
+};
+const secs = (n) => n == null ? "" : n < 60 ? `${n.toFixed(1)} s` : `${Math.floor(n / 60)} min ${Math.round(n % 60)} s`;
+
+// Brand marks from Simple Icons (CC0-1.0, simpleicons.org): [title, color, 24x24 path].
+// Dark or light-only marks use currentColor so they read in both themes.
+const LOGOS = {
+  "android": ["Android", "#3DDC84", "M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"],
+  "ios": ["Apple", "currentColor", "M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"],
+  "flutter": ["Flutter", "#02569B", "M14.314 0L2.3 12 6 15.7 21.684.013h-7.357zm.014 11.072L7.857 17.53l6.47 6.47H21.7l-6.46-6.468 6.46-6.46h-7.37z"],
+  "react-native": ["React", "#61DAFB", "M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44-.96-.236-2.006-.417-3.107-.534-.66-.905-1.345-1.727-2.035-2.447 1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442-1.107.117-2.154.298-3.113.538-.112-.49-.195-.964-.254-1.42-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87-.728.063-1.466.098-2.21.098-.74 0-1.477-.035-2.202-.093-.406-.582-.802-1.204-1.183-1.86-.372-.64-.71-1.29-1.018-1.946.303-.657.646-1.313 1.013-1.954.38-.66.773-1.286 1.18-1.868.728-.064 1.466-.098 2.21-.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933-.2-.39-.41-.783-.64-1.174-.225-.392-.465-.774-.705-1.146zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493-.28-.958-.646-1.956-1.1-2.98.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98-.45 1.017-.812 2.01-1.086 2.964-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39.24-.375.48-.762.705-1.158.225-.39.435-.788.636-1.18zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143-.695-.102-1.365-.23-2.006-.386.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295-.22-.005-.406-.05-.553-.132-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z"],
+  "ionic": ["Ionic", "#3880FF", "M22.922 7.027l-.103-.23-.169.188c-.408.464-.928.82-1.505 1.036l-.159.061.066.155a9.745 9.745 0 0 1 .75 3.759c0 5.405-4.397 9.806-9.806 9.806-5.409 0-9.802-4.397-9.802-9.802 0-5.405 4.402-9.806 9.806-9.806 1.467 0 2.883.319 4.2.947l.155.075.066-.155a3.767 3.767 0 0 1 1.106-1.453l.197-.159-.225-.117A11.905 11.905 0 0 0 12.001.001c-6.619 0-12 5.381-12 12s5.381 12 12 12 12-5.381 12-12c0-1.73-.361-3.403-1.078-4.973zM12 6.53A5.476 5.476 0 0 0 6.53 12 5.476 5.476 0 0 0 12 17.47 5.476 5.476 0 0 0 17.47 12 5.479 5.479 0 0 0 12 6.53zm10.345-2.007a2.494 2.494 0 1 1-4.988 0 2.494 2.494 0 0 1 4.988 0z"],
+  "capacitor": ["Capacitor", "#119EFF", "M24 3.7l-5.766 5.766 5.725 5.736-3.713 3.712L5.073 3.742 8.786.03l5.736 5.726L20.284 0 24 3.7zM.029 8.785l3.713-3.713 15.173 15.173-3.713 3.714-5.732-5.726L3.7 24 0 20.285l5.754-5.764L.029 8.785z"],
+  "cordova": ["Apache Cordova", "currentColor", "M18.545,0.545H5.455L0,9.273l2.182,14.182h3.886l-0.273-3.273h1.909l0.273,3.273 h8.045l0.273-3.273h1.909l-0.273,3.273h3.886L24,9.273L18.545,0.545z M18.545,18H5.455L4.364,9.273l2.182-4.364h3.506L9.818,6.545 h4.364l-0.234-1.636h3.506l2.182,4.364L18.545,18z M15.545,11.045c0.301,0,0.545,0.908,0.545,2.029 c0,1.121-0.244,2.029-0.545,2.029c-0.301,0-0.545-0.908-0.545-2.029C15,11.954,15.244,11.045,15.545,11.045z M8.659,11.215 c0.301,0,0.545,0.908,0.545,2.029c0,1.121-0.244,2.029-0.545,2.029c-0.301,0-0.545-0.908-0.545-2.029 C8.114,12.123,8.358,11.215,8.659,11.215z"],
+  "maui": [".NET", "#512BD4", "M24 8.77h-2.468v7.565h-1.425V8.77h-2.462V7.53H24zm-6.852 7.565h-4.821V7.53h4.63v1.24h-3.205v2.494h2.953v1.234h-2.953v2.604h3.396zm-6.708 0H8.882L4.78 9.863a2.896 2.896 0 0 1-.258-.51h-.036c.032.189.048.592.048 1.21v5.772H3.157V7.53h1.659l3.965 6.32c.167.261.275.442.323.54h.024c-.04-.233-.06-.629-.06-1.185V7.529h1.372zm-8.703-.693a.868.829 0 0 1-.869.829.868.829 0 0 1-.868-.83.868.829 0 0 1 .868-.828.868.829 0 0 1 .869.829Z"],
+  "kmp": ["Kotlin", "#7F52FF", "M24 24H0V0h24L12 12Z"],
+  "unity": ["Unity", "currentColor", "m12.9288 4.2939 3.7997 2.1929c.1366.077.1415.2905 0 .3675l-4.515 2.6076a.4192.4192 0 0 1-.4246 0L7.274 6.8543c-.139-.0745-.1415-.293 0-.3675l3.7972-2.193V0L1.3758 5.5977V16.793l3.7177-2.1456v-4.3858c-.0025-.1565.1813-.2682.318-.1838l4.5148 2.6076a.4252.4252 0 0 1 .2136.3676v5.2127c.0025.1565-.1813.2682-.3179.1838l-3.7996-2.1929-3.7178 2.1457L12 24l9.6954-5.5977-3.7178-2.1457-3.7996 2.1929c-.1341.082-.3229-.0248-.3179-.1838V13.053c0-.1565.087-.2956.2136-.3676l4.5149-2.6076c.134-.082.3228.0224.3179.1838v4.3858l3.7177 2.1456V5.5977L12.9288 0Z"],
+  "expo": ["Expo", "currentColor", "M0 20.084c.043.53.23 1.063.718 1.778.58.849 1.576 1.315 2.303.567.49-.505 5.794-9.776 8.35-13.29a.761.761 0 011.248 0c2.556 3.514 7.86 12.785 8.35 13.29.727.748 1.723.282 2.303-.567.57-.835.728-1.42.728-2.046 0-.426-8.26-15.798-9.092-17.078-.8-1.23-1.044-1.498-2.397-1.542h-1.032c-1.353.044-1.597.311-2.398 1.542C8.267 3.991.33 18.758 0 19.77Z"],
+};
+const LOGO_TITLE = { ios: "iOS", "react-native": "React Native", maui: ".NET MAUI / Xamarin", kmp: "Kotlin Multiplatform" };
+function logo(id, size = 20) {
+  const l = LOGOS[id];
+  if (!l) return null;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", size); svg.setAttribute("height", size);
+  svg.setAttribute("role", "img"); svg.setAttribute("class", "logo");
+  const title = document.createElementNS(ns, "title"); title.textContent = LOGO_TITLE[id] || l[0];
+  const path = document.createElementNS(ns, "path"); path.setAttribute("d", l[2]); path.setAttribute("fill", l[1]);
+  svg.append(title, path);
+  return svg;
+}
+// Logos for an app: the main framework, then the platforms it ships to.
+function logoIds(app) {
+  const fws = (app && app.frameworks) || [];
+  const ids = fws.filter((f) => f !== "android" && f !== "ios").slice(0, 1);
+  const platforms = String((app && app.platform) || "").split("/").filter(Boolean);
+  for (const p of [...fws.filter((f) => f === "android" || f === "ios"), ...platforms]) if (!ids.includes(p)) ids.push(p);
+  return ids.filter((id) => LOGOS[id]);
+}
+function logoStack(app, size) {
+  const ids = logoIds(app);
+  if (!ids.length) return null;
+  return el("span", { class: "logos" }, logo(ids[0], size), ...ids.slice(1).map((id) => logo(id, Math.round(size * 0.6))));
+}
+
+function stackChips(app) {
+  const fws = (app && app.frameworks) || [];
+  const chips = fws.map((f) => el("span", { class: "chip stack" }, logo(f, 13), FW[f] || f));
+  const native = fws.every((f) => f === "android" || f === "ios");
+  if (app && app.platform && !native) chips.push(el("span", { class: "chip" }, app.platform.replace("android", "Android").replace("ios", "iOS")));
+  return el("div", { class: "chips" }, ...chips);
+}
+
+function sevCounts(f) {
+  if (!f || !f.by_severity) return null;
+  const total = f.total || 0;
+  const bar = el("div", { class: "sevbar", title: `${total} findings` },
+    ...SEVERITIES.filter(([k]) => f.by_severity[k]).map(([k]) => el("span", { style: `width:${100 * f.by_severity[k] / Math.max(total, 1)}%;background:${SEV_COLOR[k]}` })));
+  const counts = el("div", { class: "counts" },
+    ...SEVERITIES.map(([k, label]) => el("span", {}, el("b", { style: `color:${SEV_COLOR[k]}` }, String(f.by_severity[k] || 0)), " " + label.toLowerCase())));
+  return [bar, counts];
+}
+
+// ---------------------------------------------------------------- routing
+
+function route() {
+  clearTimeout(pollTimer);
+  const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  if (parts[0] === "new") return newProjectView();
+  if (parts[0] === "p" && parts[1]) return projectView(parts[1], parts[2] === "r" ? parts[3] : null, parts[2] === "scan");
+  return projectsView();
+}
+window.addEventListener("hashchange", route);
+const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
+
+// ---------------------------------------------------------------- projects list
+
+async function projectsView() {
+  const view = $("view");
+  const err = el("div", { class: "error" });
+  const grid = el("div", { class: "grid" });
+  fill(view,
+    el("div", { class: "bar-title" }, el("h2", {}, "Projects"), el("span", { class: "grow" }),
+      el("button", { class: "primary", id: "newProject", onclick: () => go("#/new") }, "+ New project")),
+    err, grid);
+  let projects;
+  try { projects = await api("/api/projects"); } catch (e) { err.textContent = e.message; return; }
+  if (!projects.length) {
+    grid.replaceWith(el("div", { class: "panel hero" },
+      el("div", { style: "font-size:18px;font-weight:600" }, "No projects yet"),
+      el("p", {}, "A project is an app you want to check: its APK or IPA, its source folder, or both. Zazil finds the platform and framework, runs MobSF and the code engines, and maps every finding to OWASP MASVS."),
+      el("button", { class: "primary", onclick: () => go("#/new") }, "+ New project"),
+      el("p", { class: "meta" }, "Only scan apps you own or are authorized to test.")));
+    return;
+  }
+  fill(grid, ...projects.map(projectCard));
+  if (projects.some((p) => p.job && p.job.status !== "error")) pollTimer = setTimeout(route, 2000);
+}
+
+function projectCard(p) {
+  const app = p.app || {};
+  const latest = p.latest;
+  const job = p.job;
+  const sub = [app.identifier || p.identifier, app.version ? "v" + app.version : null].filter(Boolean).join(" · ");
+  const running = job && job.status !== "error";
+  return el("div", { class: "card", onclick: () => go(`#/p/${p.id}`), "data-project": p.id },
+    el("div", { class: "card-top" }, logoStack(app, 30) || el("span", { class: "logos placeholder" }, "?"), el("div", { class: "name" }, p.name)),
+    sub ? el("div", { class: "id" }, sub) : null,
+    stackChips(app),
+    ...(latest ? sevCounts(latest.findings) || [] : [el("div", { class: "meta" }, running ? "First scan running" : "Not scanned yet")]),
+    el("div", { class: "foot" },
+      running ? el("span", { class: "badge" }, `Scanning: ${job.progress.current || "starting"}`)
+        : job && job.status === "error" ? el("span", { class: "badge err" }, "Last scan failed")
+        : el("span", {}, latest ? `${KIND[latest.kind] || ""} · scanned ${ago(latest.scanned_at)}` : ""),
+      el("span", { style: "margin-left:auto" }, `${p.scans} scan${p.scans === 1 ? "" : "s"}`)));
+}
+
+// ---------------------------------------------------------------- scan form
+
+function scanForm({ project = null, onStarted }) {
+  let chosen = null;
+  const drop = el("div", { class: "drop", tabindex: "0", id: "drop" });
+  const dropText = el("span", {}, "Drop an APK or IPA here, or click to choose");
+  drop.append(dropText);
+  const file = el("input", { type: "file", id: "file", accept: ".apk,.xapk,.apks,.aab,.ipa,.appx,.zip", hidden: "" });
+  const name = el("input", { class: "text", id: "projectName", placeholder: "Taken from the app if empty", autocomplete: "off" });
+  const source = el("input", { class: "path", id: "source", placeholder: "C:\\code\\my-app", spellcheck: "false", autocomplete: "off" });
+  if (project && project.source_path) source.value = project.source_path;
+  const engine = (value, label, title) => el("label", { class: "opt", title }, el("input", { type: "checkbox", name: "engine", value, checked: "" }), " " + label);
+  const offline = el("input", { type: "checkbox", id: "offline" });
+  const pdf = el("input", { type: "checkbox", id: "pdf", checked: "" });
+  const rescan = el("input", { type: "checkbox", id: "rescan" });
+  const goBtn = el("button", { class: "primary wide", id: "go", disabled: "" }, project ? "Start scan" : "Create project and scan");
+  const err = el("div", { class: "error", id: "err" });
+  const refresh = () => { goBtn.disabled = !chosen && !source.value.trim(); };
+  const choose = (f) => { chosen = f; fill(dropText, el("strong", {}, f.name), `${(f.size / 1048576).toFixed(1)} MB`); refresh(); };
+
+  source.addEventListener("input", refresh);
+  drop.addEventListener("click", () => file.click());
+  drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") file.click(); });
+  file.addEventListener("change", () => { if (file.files[0]) choose(file.files[0]); });
+  ["dragover", "dragenter"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("over")));
+  drop.addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) choose(e.dataTransfer.files[0]); });
+
+  goBtn.addEventListener("click", async () => {
+    if (!chosen && !source.value.trim()) return;
+    goBtn.disabled = true; err.textContent = "";
+    const form = new FormData();
+    if (chosen) form.append("file", chosen);
+    form.append("source", source.value.trim());
+    form.append("engines", [...document.querySelectorAll("input[name=engine]:checked")].map((x) => x.value).join(","));
+    form.append("offline_deps", offline.checked);
+    form.append("pdf", pdf.checked);
+    form.append("rescan", rescan.checked);
+    if (project) form.append("project_id", project.id); else form.append("project_name", name.value.trim());
+    try {
+      const job = await upload(form, (f) => { goBtn.textContent = f < 1 ? `Uploading to Zazil ${Math.round(f * 100)}%...` : "Starting..."; });
+      onStarted(job);
+    } catch (e) {
+      err.textContent = e.message;
+      goBtn.textContent = project ? "Start scan" : "Create project and scan";
+      refresh();
+    }
+  });
+
+  const lastBinary = project && project.binary_name
+    ? el("div", { class: "hint" }, `Last scanned file: ${project.binary_name}. Choose it again (or a newer build) to rescan the binary.`) : null;
+  return el("div", {},
+    project ? null : el("div", { class: "field", style: "margin-top:0" }, "Project name", name),
+    el("div", { class: "field" }, "App binary (APK, AAB or IPA)", drop, file, lastBinary),
+    el("div", { class: "or" }, "and / or"),
+    el("div", { class: "field", style: "margin-top:6px" }, "Source folder on this computer", source,
+      el("div", { class: "hint" }, "Full path to the project (Android, iOS, Flutter, React Native, Ionic, Capacitor, Cordova, .NET MAUI or KMP). The code stays on this computer.")),
+    el("details", { class: "adv" }, el("summary", {}, "Scan options"),
+      el("div", { class: "field" }, "Source engines",
+        el("div", { class: "engines" },
+          engine("mobsfscan", "mobsfscan"),
+          engine("opengrep", "Opengrep (Dart, JS/TS, C#, KMP)", "Zazil rules: Dart/Flutter, JS/TS (React Native, Ionic, Capacitor, Cordova), C# (.NET MAUI, Xamarin), Kotlin Multiplatform, hybrid config, Info.plist, Gradle"),
+          engine("gitleaks", "Gitleaks"),
+          engine("osv-scanner", "OSV-Scanner"))),
+      el("label", { class: "opt" }, offline, "Dependencies: offline database (do not send package names to osv.dev)"),
+      el("label", { class: "opt" }, pdf, "Also generate the MobSF PDF report"),
+      el("label", { class: "opt" }, rescan, "Force MobSF rescan")),
+    goBtn,
+    el("div", { class: "tools", id: "tools" }, toolsText()),
+    err);
+}
+
+function newProjectView() {
+  fill($("view"),
+    el("a", { class: "crumb", href: "#/" }, "← Projects"),
+    el("div", { class: "bar-title" }, el("h2", {}, "New project")),
+    el("section", { class: "panel form" },
+      scanForm({ onStarted: (job) => go(`#/p/${job.project_id}`) }),
+      el("p", { class: "meta" }, "Only scan apps you own or are authorized to test.")));
+}
+
+// ---------------------------------------------------------------- project view
+
+async function projectView(id, reportName, scanning) {
+  const view = $("view");
+  let p;
+  try { p = await api(`/api/projects/${encodeURIComponent(id)}`); }
+  catch (e) { fill(view, el("a", { class: "crumb", href: "#/" }, "← Projects"), el("p", { class: "error" }, e.message)); return; }
+  const app = p.app || {};
+  const running = p.job && p.job.status !== "error";
+
+  const renameBtn = el("button", { onclick: () => renameDialog(p) }, "Rename");
+  const scanBtn = el("button", { class: "primary", id: "scanAgain", disabled: running ? "" : null, onclick: () => go(`#/p/${p.id}/scan`) }, p.scans ? "Scan again" : "Scan");
+  const delBtn = el("button", { class: "danger", disabled: running ? "" : null, onclick: () => deleteProject(p) }, "Delete");
+  const facts = (p.app_details || []).filter(([k]) => k !== "App name" && k !== "Framework");
+  const head = el("section", { class: "panel" },
+    el("div", { class: "bar-title", style: "margin:0" },
+      logoStack(app, 36), el("h2", { id: "projectTitle" }, p.name), stackChips(app), el("span", { class: "grow" }), renameBtn, scanBtn, delBtn),
+    app.name && app.name !== p.name ? el("div", { class: "meta" }, `App name: ${app.name}`) : null,
+    facts.length ? el("div", { class: "facts", id: "facts" }, ...facts.map(([k, v]) => el("div", {}, el("div", { class: "k" }, k),
+      el("div", { class: "v", title: v }, v.length > 40 && /^[0-9a-f]+$/.test(v) ? `${v.slice(0, 12)}…${v.slice(-8)}` : v))))
+      : el("div", { class: "meta", style: "margin-top:8px" }, "App details appear after the first scan."),
+    p.source_path ? el("div", { class: "folder" }, `Source: ${p.source_path}`) : null);
+
+  const history = el("ul", { class: "history", id: "history" });
+  const main = el("section", { class: "panel", id: "result" });
+  fill(view, el("a", { class: "crumb", href: "#/" }, "← Projects"), el("div", { style: "height:8px" }), head,
+    el("div", { class: "layout", style: "margin-top:20px" },
+      el("section", { class: "panel" }, el("h2", {}, "Scans"), history), main));
+
+  const selected = reportName || (!p.job && p.reports[0] && p.reports[0].name);
+  fill(history, ...(p.job ? [el("li", { class: !reportName ? "active" : "", onclick: () => go(`#/p/${p.id}`) },
+    el("div", {}, p.job.status === "error" ? "Last scan failed" : "Scan in progress"),
+    el("div", { class: "meta", id: "jobCurrent" }, p.job.progress.current || p.job.error || ""))] : []),
+    ...p.reports.map((r) => el("li", { class: r.name === selected ? "active" : "", onclick: () => go(`#/p/${p.id}/r/${encodeURIComponent(r.name)}`) },
+      el("div", {}, when(r.scanned_at)),
+      el("div", { class: "meta" }, [r.file_name, r.kind && r.kind !== "binary" ? r.kind : null,
+        r.findings ? `${r.findings.total} findings · ${r.findings.by_severity.high} high` : null].filter(Boolean).join(" · ")))));
+  if (!p.reports.length && !p.job) fill(history, el("li", { class: "empty" }, "No scans yet."));
+
+  if (scanning && !running) {
+    fill(main, el("h2", {}, "New scan"), scanForm({ project: p, onStarted: () => go(`#/p/${p.id}`) }));
+  } else if (p.job && !reportName) {
+    watchJob(p, main);
+  } else if (selected) {
+    showReport(selected, main).catch((e) => fill(main, el("p", { class: "error" }, e.message)));
+  } else {
+    fill(main, el("p", { class: "empty" }, "No scans yet. "), el("button", { class: "primary", onclick: () => go(`#/p/${p.id}/scan`) }, "Scan"));
+  }
+}
+
+function renameDialog(p) {
+  const input = el("input", { class: "text", value: p.name });
+  const err = el("div", { class: "error" });
+  const dlg = el("dialog", {},
+    el("h2", {}, "Rename project"), input, err,
+    el("div", { class: "actions", style: "margin-top:12px;justify-content:flex-end" },
+      el("button", { onclick: () => dlg.close() }, "Cancel"),
+      el("button", { class: "primary", onclick: async () => {
+        try { await post(`/api/projects/${p.id}`, { name: input.value }, "PATCH"); dlg.close(); route(); } catch (e) { err.textContent = e.message; }
+      } }, "Save")));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  input.select();
+}
+
+function deleteProject(p) {
+  const err = el("div", { class: "error" });
+  const dlg = el("dialog", {},
+    el("h2", {}, "Delete project"),
+    el("p", {}, `Delete "${p.name}" and its ${p.scans} saved report${p.scans === 1 ? "" : "s"}? The app and its source folder are not touched.`),
+    err,
+    el("div", { class: "actions", style: "justify-content:flex-end" },
+      el("button", { onclick: () => dlg.close() }, "Cancel"),
+      el("button", { class: "primary", style: "background:var(--high);border-color:var(--high)", onclick: async () => {
+        try { await post(`/api/projects/${p.id}`, null, "DELETE"); dlg.close(); go("#/"); } catch (e) { err.textContent = e.message; }
+      } }, "Delete")));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
+// ---------------------------------------------------------------- live progress
+
+const ICON = { done: "✓", skipped: "–", error: "✕", running: "", pending: "" };
+
+function renderProgress(box, job) {
+  const pr = job.progress || { steps: [], finished: 0, total: 0, elapsed: 0 };
+  const pct = pr.total ? Math.round(100 * pr.finished / pr.total) : 0;
+  const failed = job.status === "error";
+  const title = failed ? "Scan failed" : job.status === "done" ? "Scan finished" : pr.current || "Starting...";
+  const current = $("jobCurrent");
+  if (current) current.textContent = failed ? (job.error || "") : (pr.current || "");
+  const logBox = box.querySelector("details.log-box");
+  const logOpen = logBox ? logBox.open : false;
+  fill(box,
+    el("h2", {}, "Scan progress"),
+    el("div", { class: "progress-head" },
+      el("span", { class: "big", id: "progressTitle" }, title),
+      el("span", { class: "meta" }, `${pr.finished} of ${pr.total} steps · ${secs(pr.elapsed)}`)),
+    el("div", { class: "pbar" }, el("span", { style: `width:${failed ? 100 : pct}%;${failed ? "background:var(--high)" : ""}` })),
+    el("ul", { class: "steps", id: "steps" }, ...pr.steps.map((s) => el("li", { class: s.state, "data-step": s.id },
+      el("span", { class: "ic" }, ICON[s.state] || ""),
+      el("div", {}, el("div", { class: "lb" }, s.label), s.detail ? el("div", { class: "dt" }, s.detail) : null),
+      el("span", { class: "tm" }, s.state === "pending" ? "" : secs(s.elapsed))))),
+    job.error ? el("div", { class: "error" }, job.error) : null,
+    job.log && job.log.length ? el("details", { class: "more log-box", open: logOpen ? "" : null },
+      el("summary", {}, "Raw log"), el("div", { class: "log" }, job.log.join("\n"))) : null);
+}
+
+async function watchJob(p, box) {
+  let job;
+  try { job = await api(`/api/scans/${p.job.id}`); }
+  catch (e) { fill(box, el("p", { class: "error" }, "This scan is no longer tracked (the UI server restarted?).")); return; }
+  renderProgress(box, job);
+  if (job.status === "queued" || job.status === "running") {
+    pollTimer = setTimeout(() => {
+      if (location.hash.replace(/^#\/?/, "") === `p/${p.id}`) watchJob(p, box);
+    }, 1000);
+  } else if (job.status === "done") {
+    pollTimer = setTimeout(route, 600);
+  } else if (job.status === "error") {
+    box.append(el("div", { class: "actions", style: "margin-top:12px" },
+      el("button", { class: "primary", onclick: () => go(`#/p/${p.id}/scan`) }, "Try again")));
+  }
+}
+
+// ---------------------------------------------------------------- report
+
+async function showReport(name, box) {
+  const r = await api(`/api/reports/${encodeURIComponent(name)}`);
+  const n = r.normalized && r.normalized.findings ? r.normalized : null;
+  const t = n ? n.target : {};
+  const file = (f, dl) => `/api/reports/${encodeURIComponent(name)}/files/${f}${dl ? "?download=true" : ""}`;
+
+  const src = t.kind === "source" ? t : t.source;
+  const head = [
+    el("h2", {}, `Report · ${when(n ? n.generated_at : null) || r.file_name}`),
+    el("div", { class: "meta" }, [r.file_name, src ? `source ${src.path}` : null].filter(Boolean).join(" · ")),
+  ];
+  const RAW = { "mobsfscan-report.json": "mobsfscan JSON", "opengrep-report.json": "Opengrep JSON", "gitleaks-report.json": "Gitleaks JSON (redacted)", "osv-scanner-report.json": "OSV-Scanner JSON" };
+  const actions = el("div", { class: "actions" },
+    n ? el("a", { class: "btn", href: file("zazil-report.sarif", true) }, "Download SARIF") : null,
+    n ? el("a", { class: "btn", href: file("zazil-findings.json", true) }, "Download findings JSON") : null,
+    r.has_pdf ? el("a", { class: "btn", href: file("mobsf-report.pdf"), target: "_blank" }, "Open PDF") : null,
+    r.has_mobsf !== false ? el("a", { class: "btn", href: file("mobsf-report.json", true) }, "MobSF JSON") : null,
+    r.has_mobsf !== false ? el("a", { class: "btn", href: file("mobsf-scorecard.json", true) }, "MobSF scorecard") : null,
+    ...(r.raw_files || []).map((f) => el("a", { class: "btn", href: file(f, true) }, RAW[f] || f)));
+
+  const scoreTile = r.has_mobsf === false ? null : el("div", { class: "tile" }, el("div", { class: "n" }, String(r.security_score ?? "n/a")), el("div", { class: "l" }, "MobSF score"));
+  if (!n) {
+    fill(box, ...head, el("div", { class: "summary" }, scoreTile), actions,
+      r.normalized && r.normalized.error ? el("p", { class: "error" }, r.normalized.error) : null,
+      el("div", { class: "folder" }, "Saved in " + r.folder), legacyFindings(r));
+    return;
+  }
+
+  const refs = n.refs || { masvs: {}, mastg: {} };
+  const sum = n.summary;
+  const tiles = scoreTile ? [scoreTile] : [];
+  for (const [k, label] of SEVERITIES) tiles.push(el("div", { class: "tile" },
+    el("div", { class: "n", style: `color:${SEV_COLOR[k]}` }, String(sum.by_severity[k] || 0)),
+    el("div", { class: "l" }, label)));
+
+  let level = SEVERITIES.find(([k]) => sum.by_severity[k])?.[0] || "high";
+  let group = null, engine = null;
+  const engineBox = el("div", { class: "groups" });
+  const ENGINE_LABEL = Object.fromEntries((n.engines || []).map((e) => [e.name, e.display_name || e.name]));
+  const tabs = el("div", { class: "tabs" });
+  const groups = el("div", { class: "groups" });
+  const listBox = el("div");
+
+  const chip = (text, href, cls, title) => href
+    ? el("a", { class: "chip " + (cls || ""), href, target: "_blank", rel: "noopener", title: title || "" }, text)
+    : el("span", { class: "chip " + (cls || ""), title: title || "" }, text);
+
+  const card = (f) => {
+    const loc = f.location ? f.location.path + (f.location.lines.length ? ":" + f.location.lines.join(",") : "") : null;
+    const chips = el("div", { class: "chips" },
+      ...f.masvs.map((c) => chip(c, refs.masvs[c]?.url, "masvs", refs.masvs[c]?.statement)),
+      ...f.cwe.map((c) => chip(c, `https://cwe.mitre.org/data/definitions/${c.replace("CWE-", "")}.html`)),
+      ...f.mastg.map((t) => chip(t, refs.mastg[t]?.url, "", (refs.mastg[t]?.title || "") + (refs.mastg[t]?.status === "deprecated" ? " (MASTG v1)" : ""))),
+      ...(f.components || []).filter(() => f.section === "dependencies").map((c) => chip(c)),
+      (f.related || []).length ? el("span", { class: "chip engine", title: "Also reported by another engine at the same line" }, `+${f.related.length} engine`) : null,
+      f.masvs.length ? null : el("span", { class: "chip", title: "No MASVS mapping for this rule yet" }, "MASVS: unmapped"));
+    return el("div", { class: "finding " + f.severity },
+      el("div", { class: "t" }, f.title),
+      el("div", { class: "s" }, [f.severity, ENGINE_LABEL[f.engine] || f.engine, f.section, f.rule_id.split("/").slice(1).join("/")].filter(Boolean).join(" · ")),
+      loc ? el("div", { class: "loc" }, loc) : null,
+      chips,
+      f.description && f.description !== f.title ? el("details", { class: "more" }, el("summary", {}, "Details"), el("div", { class: "d" }, f.description)) : null,
+      f.remediation ? el("details", { class: "more" }, el("summary", {}, "How to fix"),
+        el("div", { class: "d" }, f.remediation),
+        f.remediation_code ? el("pre", { class: "fix" }, f.remediation_code) : null) : null);
+  };
+
+  const render = () => {
+    tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.level === level));
+    groups.querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.group || null) === group));
+    engineBox.querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.engine || null) === engine));
+    const items = n.findings.filter((f) => f.severity === level && (!engine || f.engine === engine) && (!group || f.masvs.some((c) => c.startsWith(group + "-"))));
+    fill(listBox, ...(items.length ? items.map(card) : [el("p", { class: "empty" }, "Nothing here.")]));
+  };
+  for (const [k, label] of SEVERITIES) {
+    const b = el("button", { onclick: () => { level = k; render(); } }, `${label} (${sum.by_severity[k] || 0})`);
+    b.dataset.level = k; tabs.append(b);
+  }
+  groups.append(el("button", { onclick: () => { group = null; render(); } }, "All MASVS"));
+  for (const [g, count] of Object.entries(sum.by_masvs_group)) {
+    const b = el("button", { onclick: () => { group = g; render(); } }, `${GROUP_LABEL(g)} (${count})`);
+    b.dataset.group = g; groups.append(b);
+  }
+
+  const byEngine = sum.by_engine || {};
+  engineBox.append(el("button", { onclick: () => { engine = null; render(); } }, "All engines"));
+  for (const e of n.engines || []) {
+    const label = e.status === "skipped" ? `${e.display_name || e.name} (skipped)` : `${e.display_name || e.name} (${byEngine[e.name] || 0})`;
+    const b = el("button", { onclick: () => { engine = e.name; render(); }, title: e.error || (e.version ? "v" + e.version : "") }, label);
+    if (e.status === "skipped") b.disabled = true;
+    b.dataset.engine = e.name; engineBox.append(b);
+  }
+
+  const prot = Object.entries((n.engines || []).find((e) => e.name === "opengrep")?.protections || {});
+  const protBox = prot.length ? el("div", { class: "folder", title: "Implemented in Dart, JavaScript, C# or Kotlin, so mobsfscan's 'missing protection' checks for them are not reported" },
+    "Protections found in the code: " + prot.map(([k, where]) => `${k.replace(/-/g, " ")} (${where[0]}${where.length > 1 ? ` +${where.length - 1}` : ""})`).join(", ")) : null;
+  fill(box, ...head, el("div", { class: "summary" }, ...tiles), actions,
+    el("div", { class: "folder" }, "Saved in " + r.folder), ...(protBox ? [protBox] : []),
+    el("h2", { style: "margin-top:20px" }, `Findings (${sum.total}) · MASVS ${n.masvs_version}`),
+    (n.engines || []).length > 1 ? engineBox : null, groups, tabs, listBox);
+  render();
+}
+
+function legacyFindings(r) {
+  const box = el("div");
+  const items = LEVELS.flatMap(([k]) => r.findings[k].map((f) => el("div", { class: "finding " + k },
+    el("div", { class: "t" }, f.title || "(untitled)"),
+    el("div", { class: "s" }, [k, f.section].filter(Boolean).join(" · ")),
+    f.description ? el("div", { class: "d" }, f.description) : null)));
+  box.append(el("h2", { style: "margin-top:20px" }, "MobSF scorecard"), ...items);
+  return box;
+}
+
+checkStatus();
+setInterval(checkStatus, 15000);
+route();
+</script>
+</body>
+</html>

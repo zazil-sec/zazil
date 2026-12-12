@@ -1,0 +1,33 @@
+# Zazil Mobile Sec local services.
+#
+# MobSF (GPL-3.0) runs as a separate container and Zazil only talks to it over
+# its REST API. No MobSF code is part of this repository.
+#
+# Usage (PowerShell):
+#   Copy-Item .env.example .env   # then set MOBSF_API_KEY
+#   docker compose up -d
+#
+# The backend (FastAPI) service will be added here as the project grows.
+
+services:
+  mobsf:
+    image: opensecurity/mobile-security-framework-mobsf:${MOBSF_VERSION:-latest}
+    container_name: zazil-mobsf
+    restart: unless-stopped
+    ports:
+      # Bound to localhost only: client code must not be exposed to the network.
+      - "127.0.0.1:${MOBSF_PORT:-8000}:8000"
+    environment:
+      # Fixed key shared with the `zazil` CLI. Compose fails fast if it is missing.
+      MOBSF_API_KEY: ${MOBSF_API_KEY:?Set MOBSF_API_KEY in .env (see .env.example)}
+    volumes:
+      - mobsf-data:/home/mobsf/.MobSF
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login/')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  mobsf-data:

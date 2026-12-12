@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test cases for src/zazil/rules/ios/info-plist.yaml. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- ruleid: zazil.ios.ats-arbitrary-loads-web-media -->
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>legacy.example.com</key>
+			<dict>
+				<!-- ruleid: zazil.ios.ats-insecure-http-exception -->
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<!-- ruleid: zazil.ios.ats-weak-tls-version -->
+				<key>NSExceptionMinimumTLSVersion</key>
+				<string>TLSv1.0</string>
+				<!-- ruleid: zazil.ios.ats-forward-secrecy-disabled -->
+				<key>NSExceptionRequiresForwardSecrecy</key>
+				<false/>
+			</dict>
+			<key>modern.example.com</key>
+			<dict>
+				<!-- ok: zazil.ios.ats-weak-tls-version -->
+				<key>NSExceptionMinimumTLSVersion</key>
+				<string>TLSv1.2</string>
+			</dict>
+		</dict>
+	</dict>
+	<!-- ruleid: zazil.ios.file-sharing-enabled -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+</dict>
+</plist>

@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.example.cordova" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
+    <name>Vulnerable</name>
+    <content src="index.html" />
+    <!-- ruleid: zazil.hybrid.cordova-access-origin-wildcard -->
+    <access origin="*" />
+    <!-- ok: zazil.hybrid.cordova-access-origin-wildcard -->
+    <access origin="https://api.example.com" />
+    <!-- ruleid: zazil.hybrid.cordova-allow-navigation-wildcard -->
+    <allow-navigation href="*" />
+    <!-- ok: zazil.hybrid.cordova-allow-navigation-wildcard -->
+    <allow-navigation href="https://app.example.com/*" />
+    <allow-intent href="http://*/*" />
+    <platform name="android">
+        <!-- ruleid: zazil.hybrid.cordova-insecure-file-mode -->
+        <preference name="AndroidInsecureFileModeEnabled" value="true" />
+        <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
+            <!-- ruleid: zazil.hybrid.cordova-cleartext-traffic -->
+            <application android:usesCleartextTraffic="true" />
+        </edit-config>
+    </platform>
+</widget>

@@ -1,0 +1,183 @@
+# Zazil rules for JavaScript / TypeScript (React Native, Ionic, Capacitor, Cordova):
+# data storage (MASVS-STORAGE).
+rules:
+  - id: zazil.js.async-storage-sensitive-data
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Sensitive value stored in AsyncStorage, which is an unencrypted file (SQLite on
+      Android, a JSON file on iOS). It ends up in backups and is readable on rooted or
+      jailbroken devices.
+    metadata:
+      title: Sensitive data stored unencrypted in AsyncStorage
+      severity: medium
+      cwe: [CWE-312, CWE-922]
+      masvs: [MASVS-STORAGE-1]
+      mastg: {android: [MASTG-TEST-0207], ios: [MASTG-TEST-0300]}
+      references:
+        - https://react-native-async-storage.github.io/async-storage/docs/advanced/db_size
+        - https://reactnative.dev/docs/security#storing-sensitive-info
+        - https://github.com/oblador/react-native-keychain
+      fix: >-
+        Store tokens, passwords, keys and PINs in the Keychain / Keystore with
+        react-native-keychain (bare React Native) or expo-secure-store (Expo). Keep
+        AsyncStorage for non-sensitive settings only, and delete the old value on upgrade.
+      fix-example: |
+        // Before
+        await AsyncStorage.setItem('auth_token', token);
+
+        // After (npm i react-native-keychain)
+        import * as Keychain from 'react-native-keychain';
+        await Keychain.setGenericPassword('auth', token, { service: 'auth_token' });
+        await AsyncStorage.removeItem('auth_token');
+
+        // Expo (npx expo install expo-secure-store)
+        import * as SecureStore from 'expo-secure-store';
+        await SecureStore.setItemAsync('auth_token', token);
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: AsyncStorage.setItem($K, $V, ...)
+                  - pattern: AsyncStorage.mergeItem($K, $V, ...)
+                  - pattern: AsyncStorage.multiSet([..., [$K, $V], ...], ...)
+              - metavariable-regex:
+                  metavariable: $K
+                  regex: (?i).*(passw|passwd|pwd|token|secret|api_?key|apikey|private_?key|credential|session|jwt|\bpin(code)?\b|_pin|otp|cvv|card_?number|ssn|refresh|bearer|auth|mnemonic|seed_?phrase)
+          - patterns:
+              - pattern-either:
+                  - pattern: AsyncStorage.setItem($K, $V, ...)
+                  - pattern: AsyncStorage.mergeItem($K, $V, ...)
+                  - pattern: AsyncStorage.multiSet([..., [$K, $V], ...], ...)
+              - metavariable-regex:
+                  metavariable: $V
+                  regex: (?i).*(passw|passwd|pwd|token|secret|api_?key|apikey|private_?key|credential|jwt|\bpin\b|otp|cvv|card_?number|ssn|bearer|mnemonic|seed_?phrase)
+      - pattern-not: AsyncStorage.$M($K, "...", ...)
+
+  - id: zazil.js.web-storage-sensitive-data
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Sensitive value stored in localStorage or Capacitor Preferences. In a hybrid app
+      (Ionic, Capacitor, Cordova) both are plain files in the app sandbox (WebView
+      storage, SharedPreferences, NSUserDefaults): they end up in backups and any script
+      injected in the WebView can read localStorage.
+    metadata:
+      title: Sensitive data stored unencrypted in localStorage / Preferences
+      severity: medium
+      cwe: [CWE-312, CWE-922]
+      masvs: [MASVS-STORAGE-1]
+      mastg: {android: [MASTG-TEST-0207], ios: [MASTG-TEST-0300]}
+      references:
+        - https://capacitorjs.com/docs/guides/storage
+        - https://capacitorjs.com/docs/apis/preferences
+      fix: >-
+        Keep secrets out of the WebView: store them in the Keychain / Keystore through a
+        secure storage plugin (for example @aparajita/capacitor-secure-storage or
+        capacitor-secure-storage-plugin; for Cordova, cordova-plugin-secure-storage-echo).
+      fix-example: |
+        // Before
+        localStorage.setItem('token', token);
+        await Preferences.set({ key: 'token', value: token });
+
+        // After (npm i @aparajita/capacitor-secure-storage)
+        import { SecureStorage } from '@aparajita/capacitor-secure-storage';
+        await SecureStorage.set('token', token);
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: localStorage.setItem($K, $V)
+                  - pattern: window.localStorage.setItem($K, $V)
+                  - pattern: localStorage[$K] = $V
+                  - pattern: 'Preferences.set({key: $K, value: $V})'
+                  - pattern: 'Storage.set({key: $K, value: $V})'
+                  - pattern: 'NativeStorage.setItem($K, $V, ...)'
+              - metavariable-regex:
+                  metavariable: $K
+                  regex: (?i).*(passw|passwd|pwd|token|secret|api_?key|apikey|private_?key|credential|session|jwt|\bpin(code)?\b|_pin|otp|cvv|card_?number|ssn|refresh|bearer|auth|mnemonic|seed_?phrase)
+          - patterns:
+              - pattern-either:
+                  - pattern: localStorage.setItem($K, $V)
+                  - pattern: window.localStorage.setItem($K, $V)
+                  - pattern: localStorage[$K] = $V
+                  - pattern: 'Preferences.set({key: $K, value: $V})'
+                  - pattern: 'Storage.set({key: $K, value: $V})'
+                  - pattern: 'NativeStorage.setItem($K, $V, ...)'
+              - metavariable-regex:
+                  metavariable: $V
+                  regex: (?i).*(passw|passwd|pwd|token|secret|api_?key|apikey|private_?key|credential|jwt|\bpin\b|otp|cvv|card_?number|ssn|bearer|mnemonic|seed_?phrase)
+      - metavariable-pattern:
+          metavariable: $V
+          patterns:
+            - pattern-not: '"..."'
+
+  - id: zazil.js.mmkv-unencrypted
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      MMKV storage created without an encryptionKey: its contents are written to disk in
+      cleartext. Fine for non-sensitive caches, not for user data or tokens.
+    metadata:
+      title: MMKV storage without encryption
+      severity: low
+      cwe: [CWE-311]
+      masvs: [MASVS-STORAGE-1]
+      mastg: {android: [MASTG-TEST-0207], ios: [MASTG-TEST-0300]}
+      references:
+        - https://github.com/mrousavy/react-native-mmkv#encryption
+      fix: >-
+        If the instance holds personal data or secrets, give it an encryptionKey and keep
+        that key in the Keychain / Keystore (react-native-keychain), not in the code.
+      fix-example: |
+        // Before
+        const storage = new MMKV({ id: 'vault' });
+
+        // After
+        const creds = await Keychain.getGenericPassword({ service: 'mmkv' });
+        const storage = new MMKV({ id: 'vault', encryptionKey: creds.password });
+    pattern-either:
+      - pattern: new MMKV()
+      - pattern: createMMKV()
+      - patterns:
+          - pattern-either:
+              - pattern: new MMKV({...})
+              - pattern: createMMKV({...})
+          - pattern-not: 'new MMKV({..., encryptionKey: $E, ...})'
+          - pattern-not: 'createMMKV({..., encryptionKey: $E, ...})'
+
+  - id: zazil.js.clipboard-sensitive-data
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A secret is copied to the system clipboard, where any app (and on iOS, other
+      devices through Universal Clipboard) can read it.
+    metadata:
+      title: Sensitive data copied to the clipboard
+      severity: medium
+      cwe: [CWE-200]
+      masvs: [MASVS-PLATFORM-1, MASVS-STORAGE-2]
+      mastg: {ios: [MASTG-TEST-0276, MASTG-TEST-0278]}
+      references:
+        - https://github.com/react-native-clipboard/clipboard
+        - https://docs.expo.dev/versions/latest/sdk/clipboard/
+      fix: >-
+        Do not copy passwords, tokens or keys to the clipboard. If the user must copy a
+        one-time value, clear the clipboard after a short time and, on Android 13+,
+        mark the clip as sensitive from native code.
+      fix-example: |
+        // Before
+        Clipboard.setString(password);
+
+        // After: show the value instead, or copy and clear it shortly after
+        Clipboard.setString(otp);
+        setTimeout(() => Clipboard.setString(''), 30_000);
+    patterns:
+      - pattern-either:
+          - pattern: Clipboard.setString($V)
+          - pattern: Clipboard.setStringAsync($V, ...)
+          - pattern: 'Clipboard.write({string: $V, ...})'
+          - pattern: navigator.clipboard.writeText($V)
+      - metavariable-regex:
+          metavariable: $V
+          regex: (?i)^[\w.]*(passw|passwd|pwd|token|secret|api_?key|apikey|private_?key|credential|jwt|\bpin\b|cvv|card_?number|mnemonic|seed_?phrase)\w*$
